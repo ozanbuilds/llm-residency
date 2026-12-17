@@ -9,10 +9,31 @@ authors = [
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
+keywords = ["llm", "data residency", "inference", "policy", "anthropic", "openai", "bedrock", "ci"]
+# The licence is declared above (PEP 639), so no "License ::" classifier.
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries",
+    "Typing :: Typed",
+]
 dependencies = [
     "pydantic>=2.10",
     "pyyaml>=6.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/ozanbuilds/llm-residency"
+Source = "https://github.com/ozanbuilds/llm-residency"
+Issues = "https://github.com/ozanbuilds/llm-residency/issues"
+Changelog = "https://github.com/ozanbuilds/llm-residency/releases"
 
 [project.scripts]
 # Installing the package creates an `llm-residency` command that calls cli.main().
