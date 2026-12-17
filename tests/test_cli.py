@@ -48,7 +48,7 @@ def edited_fixture(tmp_path: Path, entry_id: str, **inference: Any) -> Path:
     return path
 
 
-# --- The milestone's "done" condition ---------------------------------------
+# --- The core promise: CI fails once a pinned deployment stops qualifying ----
 
 
 def test_ci_fails_once_a_pinned_entry_stops_qualifying(

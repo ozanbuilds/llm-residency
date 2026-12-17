@@ -1,16 +1,96 @@
 # Contributing
 
+Thanks for helping. Most contributions are registry fixes: a provider changed its docs, or a deployment is missing. For a new feature, please open an issue first: v0.1 deliberately covers one rule (where inference runs) and three providers.
+
+## Set up
+
+You need [uv](https://docs.astral.sh/uv/).
+
+```console
+git clone https://github.com/ozanbuilds/llm-residency
+cd llm-residency
+uv sync
+```
+
+Before every commit, run:
+
+```console
+uv run ruff check && uv run ruff format --check && uv run pytest
+```
+
+## The source rule
+
+Every fact in the registry must come from an official provider docs page that you have read yourself.
+
+- Put the page's URL in `sources` and the date you read it in `last_checked`.
+- Quote the sentences that support the entry in `evidence`, so the next reviewer can compare without guessing what you saw.
+- Never fill in a value from memory, a blog post, a forum answer or another tool's output.
+- If the docs don't settle where inference runs, set `scope: unknown` and write `TODO: verify` in the evidence. `select()` rejects such entries as `unknown`, which is the safe default.
+- Never describe an entry as "verified". It records what the docs said on a date, nothing more.
+
+## Adding a registry entry
+
+Entries live in [`src/llm_residency/data/registry.yaml`](src/llm_residency/data/registry.yaml). Here is a real one, annotated:
+
+```yaml
+- id: bedrock-claude-haiku-5-5-eu-west-2 # lowercase and hyphens; never renamed once released
+  provider: bedrock # anthropic, openai or bedrock
+  model: claude-haiku-5-5 # the model maker's name: what prefer= and --model match
+  params: # exactly what the app passes to the provider
+    region: eu-west-2
+    model_id: anthropic.claude-haiku-5-5
+  inference:
+    scope: countries # countries, geography, global or unknown (see below)
+    countries: [GB] # ISO 3166-1 alpha-2 codes; GB, not UK
+    label: eu-west-2 (London) # the provider's own name; shown to people, never matched
+    evidence: >-
+      Model card: "In-Region inference with the bare model ID is available in
+      eu-west-2 (London) only." Model ID anthropic.claude-haiku-5-5, endpoint
+      https://bedrock-runtime.eu-west-2.amazonaws.com. Regional availability
+      page, In-Region: "Your requests never leave the AWS Region you specify."
+    sources:
+      - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
+      - https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html
+    last_checked: 2026-12-17
+```
+
+**Choosing a `scope`:**
+
+- `countries`: the docs name every place inference may run. List them all. For cloud Regions, use the city the docs name beside the Region, for example `eu-west-2 (London)` → `GB`, and copy the raw Region list into `evidence` so reviewers can check your mapping.
+- `geography`: the docs name a multi-country area without listing its countries, such as OpenAI's "Europe (EEA + Switzerland)". Put that name in `label`.
+- `global`: inference may run anywhere the provider operates.
+- `unknown`: the docs don't say. This includes regions that store data locally but don't say where they process it.
+
+**Required `params`:**
+
+- anthropic: `model` and `inference_geo`. Always set `inference_geo`, because a workspace can have its own default.
+- openai: `base_url` and `model`.
+- bedrock: `region` and `model_id`. Called from a different Region, the same cross-Region profile can route to different places, so an entry is only valid for its `region`.
+
+**Then:**
+
+1. Bump `registry_version` to today's date (`YYYY.MM.DD`, adding `.1` for a second change on the same day).
+2. Record the hash of any new source page: `uv run scripts/watch_docs.py update <url>`.
+3. Run the checks. The registry tests check sources, dates and the hash file.
+4. Open a pull request that links the docs pages you read.
+
+## Correcting an entry
+
+Update the fields and replace the quote in `evidence`. Set `last_checked` only if you re-read every one of the entry's sources, then bump `registry_version`.
+
+Never rename an entry's `id`: users pin ids in CI with `llm-residency check --entry`. If a deployment no longer exists, remove its entry. Pinned checks then fail with a clear "no entry" error, which is what should happen.
+
+## Pull request checklist
+
+- [ ] Every changed fact has a source URL I read and a `last_checked` date
+- [ ] `evidence` quotes the docs
+- [ ] `registry_version` is bumped (registry changes only)
+- [ ] New source pages are recorded with `scripts/watch_docs.py update`
+- [ ] `ruff check`, `ruff format --check` and `pytest` pass
+
 ## Reviewing a docs-watch issue
 
-The weekly docs-watch workflow (`.github/workflows/docs-watch.yml`) opens an issue when something needs a person's eyes. This section is what to do next. The watcher never changes the registry itself: a changed page is a reason to look, not proof that anything changed.
-
-### The rules for every registry change
-
-- **Only facts from an official provider docs page you have read**, recorded with its URL in `sources` and the date in `last_checked`. Never fill in values from memory.
-- **Quote the docs in `evidence`**, so the next reviewer can compare without guessing what you saw.
-- **If the docs don't settle it**, set `scope: unknown` and write `TODO: verify` in the evidence. `select()` then rejects the entry as `unknown`, which is the safe default.
-- **Never call an entry "verified".** It records what the docs said on a date, nothing more.
-- **Never rename an entry `id`.** Users pin ids in CI with `llm-residency check --entry`, so a rename breaks their check. If a deployment no longer exists, remove its entry: pinned checks then fail with a clear "no entry" error, which is what should happen.
+The weekly docs-watch workflow (`.github/workflows/docs-watch.yml`) opens an issue when something needs a person's eyes. This section is what to do next. The watcher never changes the registry itself: a changed page is a reason to look, not proof that anything changed. Every edit follows [the source rule](#the-source-rule), and entry ids are never renamed.
 
 ### Docs page changed
 
@@ -48,4 +128,4 @@ Entries go stale 90 days after `last_checked`. A stale entry is rejected for eve
 1. For each entry in the issue, re-read **all** its sources and compare them with its `evidence`.
 2. Update anything that changed, and set `last_checked` on every entry you re-read in full.
 3. Bump `registry_version`, run the checks, commit, and close the issue.
-4. Release a new version, so users get the fresh dates. This is the Milestone 4 publishing workflow.
+4. Release a new version (the Release workflow in `.github/workflows/release.yml`), so users get the fresh dates.
