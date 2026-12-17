@@ -1,0 +1,77 @@
+# Publishes the package to TestPyPI or PyPI. It only runs when started by
+# hand (Actions → Release → Run workflow), and you choose where it publishes.
+#
+# It uses trusted publishing: PyPI trusts this workflow file in this repo, and
+# gives the publish job a token that lasts a few minutes. No API token is
+# stored anywhere. The build job can't publish, and the publish job runs none
+# of the project's code.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      index:
+        description: Where to publish
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+
+permissions: {}
+
+concurrency:
+  group: release
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # No cache in a release build: everything is downloaded fresh, so a
+          # poisoned cache entry can't end up in a published file.
+          enable-cache: false
+      - run: uv sync --locked
+      - run: uv run pytest
+      - run: uv build
+      - name: Package metadata renders on PyPI
+        run: uvx --from "twine==7.0.0" twine check --strict dist/*
+      - name: The built wheel installs and its command runs
+        run: |
+          uv venv "$RUNNER_TEMP/release-test"
+          uv pip install --python "$RUNNER_TEMP/release-test" dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/release-test/bin/llm-residency" check --help
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to ${{ inputs.index }}
+    needs: build
+    # TestPyPI from any branch, for rehearsals; PyPI only from main.
+    if: inputs.index == 'testpypi' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # The PyPI trusted publisher names this environment, so only this job can
+    # publish. The pypi environment also asks a reviewer to approve the run.
+    environment:
+      name: ${{ inputs.index }}
+      url: ${{ inputs.index == 'pypi' && 'https://pypi.org/p/llm-residency' || 'https://test.pypi.org/p/llm-residency' }}
+    permissions:
+      id-token: write # lets the job ask PyPI for its short-lived token
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      # Also uploads signed attestations: a public record of which workflow built the files.
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: ${{ inputs.index == 'pypi' && 'https://upload.pypi.org/legacy/' || 'https://test.pypi.org/legacy/' }}
