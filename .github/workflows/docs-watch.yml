@@ -1,0 +1,38 @@
+# Weekly: fetch every provider docs page the registry cites, compare its main
+# text with scripts/docs-hashes.json, and open an issue for each change. Also
+# opens an issue when registry entries are within 30 days of going stale.
+#
+# It only reads the code and writes issues. Hashes change only when a person
+# commits them after reviewing (see CONTRIBUTING.md).
+name: Docs watch
+
+on:
+  schedule:
+    # Mondays 06:17 UTC. An odd minute, because GitHub can delay or drop
+    # scheduled runs at busy times such as the start of each hour.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: docs-watch
+
+jobs:
+  watch:
+    name: Check cited docs pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Check pages and open issues
+        env:
+          # gh is preinstalled on GitHub-hosted runners and reads its token from GH_TOKEN.
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: uv run --locked --no-dev scripts/watch_docs.py check --open-issues

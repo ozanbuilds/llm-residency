@@ -1,0 +1,248 @@
+# llm-residency registry: where LLM deployments run inference, according to
+# each provider's published documentation. Evidence, not proof.
+#
+# Rules for every entry (enforced by llm_residency.models and the tests):
+# - inference.sources are official provider docs pages that were actually read
+#   on inference.last_checked. Values never come from memory.
+# - inference.evidence quotes or closely restates what the page says.
+# - scope: countries | geography | global | unknown (see models.Inference).
+#   countries lists every ISO 3166-1 alpha-2 country inference may run in.
+# - If a page can't be read, use scope: unknown and start evidence with
+#   "TODO: verify".
+# - Quote country codes YAML reads as booleans: 'NO' (Norway).
+# - Bump registry_version (YYYY.MM.DD) whenever any entry changes.
+
+registry_version: "2026.12.17"
+
+entries:
+  # --- Anthropic API --------------------------------------------------------
+  # inference_geo is always set explicitly: when it's omitted, the workspace's
+  # default_inference_geo applies, and the library can't see that setting.
+
+  - id: anthropic-claude-sonnet-5-5-global
+    provider: anthropic
+    model: claude-sonnet-5-5
+    params:
+      model: claude-sonnet-5-5
+      inference_geo: global
+    inference:
+      scope: global
+      label: global
+      evidence: >-
+        inference_geo "global": "Default. Inference may run in any available
+        geography for optimal performance and availability."
+      sources:
+        - https://platform.claude.com/docs/en/manage-claude/data-residency
+      last_checked: 2026-12-17
+
+  - id: anthropic-claude-sonnet-5-5-us
+    provider: anthropic
+    model: claude-sonnet-5-5
+    params:
+      model: claude-sonnet-5-5
+      inference_geo: us
+    inference:
+      scope: countries
+      countries: [US]
+      label: us
+      evidence: >-
+        inference_geo "us": "Inference runs only in US-based infrastructure."
+        claude-sonnet-5-5 is listed among the models that support inference_geo.
+      sources:
+        - https://platform.claude.com/docs/en/manage-claude/data-residency
+      last_checked: 2026-12-17
+
+  - id: anthropic-claude-haiku-5-5-us
+    provider: anthropic
+    model: claude-haiku-5-5
+    params:
+      model: claude-haiku-5-5
+      inference_geo: us
+    inference:
+      scope: countries
+      countries: [US]
+      label: us
+      evidence: >-
+        inference_geo "us": "Inference runs only in US-based infrastructure."
+        claude-haiku-5-5 is listed among the models that support inference_geo.
+      sources:
+        - https://platform.claude.com/docs/en/manage-claude/data-residency
+      last_checked: 2026-12-17
+
+  # --- OpenAI API -----------------------------------------------------------
+  # Data residency needs an eligible organization and an API key from a project
+  # created with that region (or a Global project with per-request residency
+  # enabled). base_url alone isn't enough. The docs' example base URL is
+  # https://eu.api.openai.com/v1; the other domains come from the same page's
+  # region table.
+
+  - id: openai-gpt-6-luna-eu
+    provider: openai
+    model: gpt-6-luna
+    params:
+      base_url: https://eu.api.openai.com/v1
+      model: gpt-6-luna
+    inference:
+      scope: geography
+      label: Europe (EEA + Switzerland)
+      evidence: >-
+        Region table: "Europe (EEA + Switzerland)", domain eu.api.openai.com,
+        regional storage Yes, regional processing Yes. gpt-6-luna is listed for
+        regional processing in this region (/v1/chat/completions,
+        /v1/responses, /v1/batches). The page doesn't list the countries where
+        processing happens.
+      sources:
+        - https://developers.openai.com/api/docs/guides/data-residency
+      last_checked: 2026-12-17
+
+  - id: openai-gpt-6-luna-gb
+    provider: openai
+    model: gpt-6-luna
+    params:
+      base_url: https://gb.api.openai.com/v1
+      model: gpt-6-luna
+    inference:
+      scope: unknown
+      label: United Kingdom
+      evidence: >-
+        Region table: "United Kingdom", domain gb.api.openai.com, regional
+        storage Yes, regional processing No (processing services: None).
+        "Support for regional storage does not imply support for regional
+        processing." "If your selected Region does not support regional
+        processing, as identified below, OpenAI may also process and temporarily
+        store Customer Content outside of the Region to deliver the services."
+        The page doesn't say where processing happens. TODO: verify that
+        gpt-6-luna can be called on gb.api.openai.com: the page names no models
+        for this domain.
+      sources:
+        - https://developers.openai.com/api/docs/guides/data-residency
+      last_checked: 2026-12-17
+
+  - id: openai-gpt-6-luna-us
+    provider: openai
+    model: gpt-6-luna
+    params:
+      base_url: https://us.api.openai.com/v1
+      model: gpt-6-luna
+    inference:
+      scope: countries
+      countries: [US]
+      label: United States
+      evidence: >-
+        Region table: "United States", domain us.api.openai.com, regional
+        storage Yes, regional processing Yes. gpt-6-luna is listed for regional
+        processing in this region (/v1/chat/completions, /v1/responses,
+        /v1/batches).
+      sources:
+        - https://developers.openai.com/api/docs/guides/data-residency
+      last_checked: 2026-12-17
+
+  - id: openai-gpt-6-luna-au
+    provider: openai
+    model: gpt-6-luna
+    params:
+      base_url: https://au.api.openai.com/v1
+      model: gpt-6-luna
+    inference:
+      scope: countries
+      countries: [AU]
+      label: Australia
+      evidence: >-
+        Region table: "Australia", domain au.api.openai.com, regional storage
+        Yes, regional processing Yes for gpt-6-luna only: "In Australia, India,
+        and Japan, gpt-6-luna supports regional processing." Endpoints:
+        /v1/chat/completions and /v1/responses. Other models get no regional
+        processing here.
+      sources:
+        - https://developers.openai.com/api/docs/guides/data-residency
+      last_checked: 2026-12-17
+
+  # --- Amazon Bedrock -------------------------------------------------------
+  # params.region is the Region the app calls (the "source Region"). For
+  # cross-Region profiles, the destination Regions depend on it. AWS: "Don't
+  # rely on the geographic prefix in an inference profile ID alone to determine
+  # where requests can be routed." Countries come from the city AWS shows next
+  # to each Region, for example "eu-west-2 (London)".
+
+  - id: bedrock-claude-haiku-5-5-eu-west-2
+    provider: bedrock
+    model: claude-haiku-5-5
+    params:
+      region: eu-west-2
+      model_id: anthropic.claude-haiku-5-5
+    inference:
+      scope: countries
+      countries: [GB]
+      label: eu-west-2 (London)
+      evidence: >-
+        Model card: "In-Region inference with the bare model ID is available in
+        eu-west-2 (London) only." Model ID anthropic.claude-haiku-5-5, endpoint
+        https://bedrock-runtime.eu-west-2.amazonaws.com. Regional availability
+        page, In-Region: "Your requests never leave the AWS Region you specify."
+      sources:
+        - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
+        - https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html
+      last_checked: 2026-12-17
+
+  - id: bedrock-claude-haiku-5-5-eu-profile-from-eu-west-2
+    provider: bedrock
+    model: claude-haiku-5-5
+    params:
+      region: eu-west-2
+      model_id: eu.anthropic.claude-haiku-5-5
+    inference:
+      scope: countries
+      countries: [DE, SE, IT, ES, IE, GB, FR]
+      label: EU
+      evidence: >-
+        Model card, Geo: EU, eu.anthropic.claude-haiku-5-5, source Region
+        eu-west-2 (London) -> destination Regions eu-central-1 (Frankfurt),
+        eu-north-1 (Stockholm), eu-south-1 (Milan), eu-south-2 (Spain),
+        eu-west-1 (Ireland), eu-west-2 (London), eu-west-3 (Paris). "The
+        destination Regions available to a geographic inference profile depend
+        on the source Region."
+      sources:
+        - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
+        - https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
+      last_checked: 2026-12-17
+
+  - id: bedrock-claude-haiku-5-5-global-from-eu-west-2
+    provider: bedrock
+    model: claude-haiku-5-5
+    params:
+      region: eu-west-2
+      model_id: global.anthropic.claude-haiku-5-5
+    inference:
+      scope: global
+      label: global
+      evidence: >-
+        Model card: global inference ID global.anthropic.claude-haiku-5-5;
+        eu-west-2 (London) supports Global. "The destination Regions for Global
+        cross-Region inference profiles include all commercial Regions." "With
+        global inference profiles, Amazon Bedrock automatically selects a
+        commercial AWS Region to process the request."
+      sources:
+        - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
+        - https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
+        - https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
+      last_checked: 2026-12-17
+
+  - id: bedrock-claude-sonnet-5-5-eu-west-2
+    provider: bedrock
+    model: claude-sonnet-5-5
+    params:
+      region: eu-west-2
+      model_id: anthropic.claude-sonnet-5-5
+    inference:
+      scope: countries
+      countries: [GB]
+      label: eu-west-2 (London)
+      evidence: >-
+        Model card: "In-Region inference with the bare model ID is available in
+        eu-west-2 (London) only." Model ID anthropic.claude-sonnet-5-5, endpoint
+        https://bedrock-runtime.eu-west-2.amazonaws.com. Regional availability
+        page, In-Region: "Your requests never leave the AWS Region you specify."
+      sources:
+        - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html
+        - https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html
+      last_checked: 2026-12-17

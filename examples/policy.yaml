@@ -1,0 +1,8 @@
+# Where LLM inference must happen, as an ISO 3166-1 alpha-2 country code.
+# The United Kingdom is GB, not UK. Put Norway in quotes ('NO'), because YAML
+# reads an unquoted NO as false.
+inference_in: GB
+
+# Optional. Entries whose evidence was last checked longer ago than this are
+# rejected as stale. Default: 90.
+max_age_days: 90

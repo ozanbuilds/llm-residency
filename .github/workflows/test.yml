@@ -1,0 +1,71 @@
+# Runs on every push to main and every pull request.
+# Actions are pinned to full commit hashes (the comment shows the release),
+# so a moved tag can't change what runs here.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint and test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      # --locked fails if uv.lock is out of date with pyproject.toml.
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest
+
+  lowest:
+    # Our dependency lower bounds are a promise to users, so test against them.
+    # This job resolves the oldest versions those bounds allow and runs the tests.
+    name: Test with the oldest allowed dependencies (Python 3.11)
+    runs-on: ubuntu-latest
+    env:
+      UV_RESOLUTION: lowest-direct
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - run: uv sync
+      - run: uv pip list | grep -iE "^(pydantic|pyyaml) "
+      - run: uv run pytest
+
+  build:
+    name: Build the wheel and check the registry and command ship inside it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - run: uv build
+      - name: Registry file is inside the wheel
+        run: |
+          uv run --no-project python -m zipfile -l dist/*.whl | tee wheel-contents.txt
+          grep -q "llm_residency/data/registry.yaml" wheel-contents.txt
+      - name: Installed wheel loads the registry offline, away from the source tree
+        run: |
+          uv venv "$RUNNER_TEMP/wheel-test"
+          uv pip install --python "$RUNNER_TEMP/wheel-test" dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/wheel-test/bin/python" -c "from llm_residency import load_registry; print(len(load_registry().entries), 'entries')"
+          # The console script must ship too: this is the command users run in CI.
+          "$RUNNER_TEMP/wheel-test/bin/llm-residency" check --help

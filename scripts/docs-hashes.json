@@ -1,0 +1,37 @@
+{
+  "https://developers.openai.com/api/docs/guides/data-residency": {
+    "chars": 43908,
+    "recorded": "2026-12-17",
+    "sha256": "65c3129592b388916b7612c00920232d52886e56a96ffccf2db79566cb4a141b"
+  },
+  "https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html": {
+    "chars": 3765,
+    "recorded": "2026-12-17",
+    "sha256": "161b4ed63ade9f61050d9a869c37e8ec8b5c41f41cfb16555b741c6f04208b1c"
+  },
+  "https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html": {
+    "chars": 7791,
+    "recorded": "2026-12-17",
+    "sha256": "215b2c718409081a6a74dc15d2219cb6918c83b021140013e6dce2eeae7d7618"
+  },
+  "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html": {
+    "chars": 13832,
+    "recorded": "2026-12-17",
+    "sha256": "01ca509a040ff7eb44ceb3fc7a4732fe6cd5fc75ce4fe623c30137e4bb0ca57b"
+  },
+  "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html": {
+    "chars": 13701,
+    "recorded": "2026-12-17",
+    "sha256": "e92947dd92f6c5b3e7f2447056a671162e2ed774cf7012c3d104d114c5890fdc"
+  },
+  "https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html": {
+    "chars": 72368,
+    "recorded": "2026-12-17",
+    "sha256": "84d1ba778dfcd81d3489edb02d00a12beb355736fdcd76662dacbecc1acf3c10"
+  },
+  "https://platform.claude.com/docs/en/manage-claude/data-residency": {
+    "chars": 12684,
+    "recorded": "2026-12-17",
+    "sha256": "134d50a7467e504a0048fe2c2f9a2c1444b74860055af9315df112bc8c7bb083"
+  }
+}

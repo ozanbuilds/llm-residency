@@ -1,0 +1,142 @@
+# A small, made-up registry for testing select(). It is not provider data: the
+# models, endpoints and URLs are fake on purpose, so a change at a real
+# provider can never break these tests.
+#
+# Each model name stands for one acceptance scenario for select(). The tests
+# use a fixed "today" of 2026-06-01, so 2026-05-01 is fresh and 2026-01-15
+# (137 days earlier) is stale under the default 90-day limit.
+registry_version: "2026.05.01"
+
+entries:
+  # Entry documents UK inference -> allowed
+  - id: bedrock-uk-model-eu-west-2
+    provider: bedrock
+    model: uk-model
+    params:
+      region: eu-west-2
+      model_id: vendor.uk-model
+    inference:
+      scope: countries
+      countries: [GB]
+      label: eu-west-2 (London)
+      evidence: Example quote saying inference stays in London.
+      sources: [https://example.com/docs/uk-model]
+      last_checked: 2026-05-01
+
+  # Entry documents US inference only -> outside_policy
+  - id: anthropic-us-model-us
+    provider: anthropic
+    model: us-model
+    params:
+      model: us-model
+      inference_geo: us
+    inference:
+      scope: countries
+      countries: [US]
+      label: us
+      evidence: Example quote saying inference runs only in the US.
+      sources: [https://example.com/docs/us-model]
+      last_checked: 2026-05-01
+
+  # Entry documents EU-wide inference, policy is GB -> outside_policy.
+  # Covers both ways the registry can say "EU-wide": a named area, and a list
+  # of countries that includes GB.
+  - id: openai-eu-model-eu
+    provider: openai
+    model: eu-model
+    params:
+      base_url: https://eu.example.com/v1
+      model: eu-model
+    inference:
+      scope: geography
+      label: Europe
+      evidence: Example quote naming Europe as the processing region.
+      sources: [https://example.com/docs/eu-model]
+      last_checked: 2026-05-01
+
+  - id: bedrock-eu-model-eu-profile-from-eu-west-2
+    provider: bedrock
+    model: eu-model
+    params:
+      region: eu-west-2
+      model_id: eu.vendor.eu-model
+    inference:
+      scope: countries
+      countries: [DE, FR, GB, IE]
+      label: EU
+      evidence: Example quote listing Frankfurt, Paris, London and Ireland.
+      sources: [https://example.com/docs/eu-model-profile]
+      last_checked: 2026-05-01
+
+  # Entry's inference location is unknown -> unknown
+  - id: openai-unknown-model-gb
+    provider: openai
+    model: unknown-model
+    params:
+      base_url: https://gb.example.com/v1
+      model: unknown-model
+    inference:
+      scope: unknown
+      label: United Kingdom
+      evidence: Example quote about storage that says nothing about processing.
+      sources: [https://example.com/docs/unknown-model]
+      last_checked: 2026-05-01
+
+  # Entry last checked over 90 days ago -> stale
+  - id: bedrock-stale-model-eu-west-2
+    provider: bedrock
+    model: stale-model
+    params:
+      region: eu-west-2
+      model_id: vendor.stale-model
+    inference:
+      scope: countries
+      countries: [GB]
+      label: eu-west-2 (London)
+      evidence: Example quote saying inference stays in London.
+      sources: [https://example.com/docs/stale-model]
+      last_checked: 2026-01-15
+
+  # Two entries pass -> first in the prefer list wins (with uk-model)
+  - id: bedrock-second-uk-model-eu-west-2
+    provider: bedrock
+    model: second-uk-model
+    params:
+      region: eu-west-2
+      model_id: vendor.second-uk-model
+    inference:
+      scope: countries
+      countries: [GB]
+      label: eu-west-2 (London)
+      evidence: Example quote saying inference stays in London.
+      sources: [https://example.com/docs/second-uk-model]
+      last_checked: 2026-05-01
+
+  # One model with several deployments, only one of them allowed, like
+  # Claude on the Anthropic API and on Bedrock.
+  - id: anthropic-mixed-model-global
+    provider: anthropic
+    model: mixed-model
+    params:
+      model: mixed-model
+      inference_geo: global
+    inference:
+      scope: global
+      label: global
+      evidence: Example quote saying inference may run in any geography.
+      sources: [https://example.com/docs/mixed-model]
+      last_checked: 2026-05-01
+
+  - id: bedrock-mixed-model-eu-west-2
+    provider: bedrock
+    model: mixed-model
+    params:
+      region: eu-west-2
+      model_id: vendor.mixed-model
+    inference:
+      scope: countries
+      countries: [GB]
+      label: eu-west-2 (London)
+      evidence: Example quote saying inference stays in London.
+      sources: [https://example.com/docs/mixed-model-bedrock]
+      last_checked: 2026-05-01

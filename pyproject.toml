@@ -1,0 +1,41 @@
+[project]
+name = "llm-residency"
+version = "0.1.0"
+description = "Know where your LLM inference happens: check LLM deployments against a data residency policy."
+readme = "README.md"
+authors = [
+    { name = "Ozan Yildirim" }
+]
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.10",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+# Installing the package creates an `llm-residency` command that calls cli.main().
+llm-residency = "llm_residency.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11.16,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff.lint]
+# Ruff's defaults (E4, E7, E9, F) plus import sorting (I), modern-syntax upgrades (UP)
+# and likely-bug checks (B).
+extend-select = ["I", "UP", "B"]
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+# Lets tests import maintainer scripts (scripts/watch_docs.py), which aren't part of the package.
+pythonpath = ["scripts"]
+addopts = ["-ra"]

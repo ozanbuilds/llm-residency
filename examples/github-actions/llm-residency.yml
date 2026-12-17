@@ -1,0 +1,38 @@
+# Fails CI when the LLM deployment your app uses no longer keeps inference
+# where your policy requires.
+#
+# To use it: copy this file to .github/workflows/llm-residency.yml in your
+# repo, copy examples/policy.yaml to llm-residency-policy.yaml, and change
+# --entry to the registry entry your app is configured with.
+name: LLM residency
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, so a registry update or an entry going stale fails CI even when
+    # your code hasn't changed. An odd minute, because GitHub can delay or drop
+    # scheduled runs at the start of each hour. GitHub also pauses schedules in
+    # public repos after 60 days without activity.
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  residency:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Your app is configured with one deployment's settings: check that exact
+      # entry. @latest uses the newest registry, so provider changes reach your
+      # CI without a change to your repo.
+      - run: uvx llm-residency@latest check --policy llm-residency-policy.yaml --entry bedrock-claude-sonnet-5-5-eu-west-2
+
+      # If your app calls select() at runtime instead, check with the version
+      # your app installs, so CI sees the same registry as production:
+      # - run: uv run llm-residency check --policy llm-residency-policy.yaml --model claude-sonnet-5-5
