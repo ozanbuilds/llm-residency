@@ -33,7 +33,7 @@ else:
         print(rejection.entry_id, rejection.reason, rejection.detail)
 ```
 
-With registry version 2026.12.18.3, only Claude Sonnet 5.5 on Amazon Bedrock in London qualifies:
+With registry version 2026.12.18.5, only Claude Sonnet 5.5 on Amazon Bedrock in London qualifies:
 
 ```text
 bedrock anthropic.claude-sonnet-5-5 {'region': 'eu-west-2', 'model_id': 'anthropic.claude-sonnet-5-5'}
@@ -43,6 +43,8 @@ openai-gpt-6-luna-eu outside_policy docs describe a multi-country area: Europe (
 openai-gpt-6-luna-gb unknown docs don't say where inference runs
 openai-gpt-6-luna-us outside_policy docs say inference may run outside GB: US
 openai-gpt-6-luna-au outside_policy docs say inference may run outside GB: AU
+azure-gpt-6-luna-2026-09-22-globalstandard-uksouth outside_policy docs say inference may run in any geography
+azure-gpt-6-luna-2026-09-22-datazonestandard-swedencentral outside_policy docs describe a multi-country area: EU Data Zone (Azure EU Data Boundary)
 ```
 
 Your app passes `result.params` to the provider's SDK. llm-residency never calls the model itself. `result.inference` holds the docs quote, source URLs and last-checked date that justified the choice, which is worth logging.
@@ -53,7 +55,7 @@ Your app passes `result.params` to the provider's SDK. llm-residency never calls
 
 ```console
 $ llm-residency check --policy policy.yaml --entry anthropic-claude-sonnet-5-5-global
-not allowed: anthropic-claude-sonnet-5-5-global doesn't keep inference in GB (registry 2026.12.18.3)
+not allowed: anthropic-claude-sonnet-5-5-global doesn't keep inference in GB (registry 2026.12.18.5)
   outside_policy  docs say inference may run in any geography
 ```
 
@@ -128,7 +130,7 @@ storage unknown docs don't say where all data at rest is kept; passes if you dec
 bedrock-claude-sonnet-5-5-eu-west-2 none
 ```
 
-Where data is kept at rest often depends on how *your account* is set up, which the library can't see. So you declare settings you have in place in `account_settings`, and storage claims that depend on them count only then. A claim of `none` means the docs say nothing is kept at rest, which satisfies any storage rule. What the docs say today (registry 2026.12.18.3):
+Where data is kept at rest often depends on how *your account* is set up, which the library can't see. So you declare settings you have in place in `account_settings`, and storage claims that depend on them count only then. A claim of `none` means the docs say nothing is kept at rest, which satisfies any storage rule. What the docs say today (registry 2026.12.18.5):
 
 | Provider | Data at rest |
 |---|---|
@@ -139,7 +141,7 @@ Where data is kept at rest often depends on how *your account* is set up, which 
 
 ## Azure: settings for the deployment, not the call
 
-*Added in 0.4.0 (not released yet).*
+*Added in 0.4.0.*
 
 On Azure, where inference runs is fixed when you create a deployment: the resource's region plus the deployment type. Your app then calls its own resource and deployment name, which the library can't know. So for Azure, `result.params` are the settings to create the deployment with:
 
