@@ -96,17 +96,56 @@ False outside_policy bedrock reported 'eu-central-1' (Europe (Frankfurt)): infer
 
 A missing or undocumented value is never treated as allowed: it comes back as `unknown`.
 
+## Storage: where data at rest is kept
+
+*Added in 0.3.0 (not released yet).*
+
+Inference is where the model computes on your prompt. Storage is where your data is kept at rest: stored conversation state, files, batches, logs that hold prompts, and temporary storage during processing. Providers treat the two separately, so a deployment can pass one rule and fail the other. Add `storage_in` to a policy, on its own or next to `inference_in`:
+
+```python
+from llm_residency import NoAllowedModel, Policy, select
+
+policy = Policy(inference_in="GB", storage_in="GB")
+try:
+    select(policy, prefer=["claude-sonnet-5-5"])
+except NoAllowedModel as error:
+    for rejection in error.rejected:
+        if rejection.provider == "bedrock":
+            print(rejection.rule, rejection.reason, rejection.detail)
+
+# Declare the account setting you have in place, and the claim that depends on it counts:
+policy = Policy(
+    inference_in="GB", storage_in="GB", account_settings=["bedrock-data-retention-none"]
+)
+result = select(policy, prefer=["claude-sonnet-5-5"])
+print(result.entry_id, result.storage.scope)
+```
+
+```text
+storage unknown docs don't say where all data at rest is kept; passes if you declare account setting bedrock-data-retention-none
+bedrock-claude-sonnet-5-5-eu-west-2 none
+```
+
+Where data is kept at rest often depends on how *your account* is set up, which the library can't see. So you declare settings you have in place in `account_settings`, and storage claims that depend on them count only then. A claim of `none` means the docs say nothing is kept at rest, which satisfies any storage rule. What the docs say today (registry 2026.12.18.3):
+
+| Provider | Data at rest |
+|---|---|
+| Anthropic | In the US: "workspace geo" controls where data is stored at rest, and `us` is its only value. |
+| OpenAI | Unknown: persistent content stays in the project's region, but the docs don't say where abuse-monitoring logs (which can hold prompts and responses for 30 days) are kept, and regions without regional processing may store content temporarily elsewhere. |
+| Amazon Bedrock (London) | Unknown by default. Nothing is kept at rest when your data retention mode is `none` in that Region: declare `bedrock-data-retention-none`. |
+
 ## How it decides
 
 - **A country is not a region.** Policies use ISO country codes (`GB`, not `UK`). A GB policy never matches an EU-wide or global deployment, even one whose list of locations includes London.
+- **Each rule stands alone.** Inference and storage are checked separately, and every rejection names the rule it failed.
 - **Fail closed.** If nothing qualifies, `select()` raises `NoAllowedModel` with a reason for every option (`outside_policy`, `unknown` or `stale`). It never falls back to a wider deployment.
 - **Evidence, not proof.** Every [registry entry](https://github.com/ozanbuilds/llm-residency/blob/main/src/llm_residency/data/registry.yaml) quotes the provider's docs and records the source URL and the date it was last checked. A weekly job flags docs pages that change, so a person can re-check them.
 - **Evidence expires.** An entry not re-checked for 90 days is rejected as `stale` (change the limit with `Policy(max_age_days=...)`). Fresh data ships in new releases, so upgrade at least every couple of months. `llm-residency check` tells you when an entry is about to go stale.
 
-## What v0.1 covers
+## What it covers
 
 - **Providers:** the Anthropic API, the OpenAI API and Amazon Bedrock.
-- **One rule:** where inference runs. Storage location, logs, retention and subprocessors aren't covered yet.
+- **Rules:** where inference runs, and (from 0.3.0) where data at rest is kept. How long data is retained, and subprocessors, aren't covered yet.
 
 ## What it doesn't do
 

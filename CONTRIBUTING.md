@@ -74,6 +74,14 @@ Entries live in [`src/llm_residency/data/registry.yaml`](src/llm_residency/data/
 3. Run the checks. The registry tests check sources, dates and the hash file.
 4. Open a pull request that links the docs pages you read.
 
+## Storage claims and account settings
+
+Each entry's `storage` lists where the docs say data at rest is kept. The same source rule applies, with three extra points:
+
+- **Every kind of data at rest counts:** stored conversation state, files and batches, logs that can hold prompts or responses, and temporary storage during processing. If the docs leave any of them without a location, the claim is `unknown`.
+- **`scope: none`** means the docs say nothing is written to storage. Quote the sentence that says so.
+- **`requires`** names the account settings a claim depends on, such as a retention mode. Define each setting once under `account_settings` at the end of the registry, with its own evidence and sources. Keep exactly one claim with no `requires` as the default. A policy that hasn't declared a setting gets the default claim.
+
 ## Adding or correcting a reported-location mapping
 
 `check_reported()` relies on the `reported_locations` section at the end of the registry. Each provider has one mapping, and the same source rule applies:

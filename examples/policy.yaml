@@ -6,3 +6,12 @@ inference_in: GB
 # Optional. Entries whose evidence was last checked longer ago than this are
 # rejected as stale. Default: 90.
 max_age_days: 90
+
+# Optional. Where data at rest must stay: stored state, files, logs that hold
+# prompts. Use it on its own or next to inference_in. (0.3.0 and later.)
+# storage_in: GB
+
+# Optional. Settings you have in place on your provider accounts, which some
+# storage claims depend on. The ids are listed under account_settings in the
+# registry, for example:
+# account_settings: [bedrock-data-retention-none]
