@@ -9,8 +9,18 @@ from typing import Any
 
 import pytest
 
-from llm_residency import Policy, RegistryEntry, RejectionReason
-from llm_residency.selection import _check_entry
+from llm_residency import Policy, RegistryEntry, Rejection, RejectionReason
+from llm_residency.selection import _check_entry as _check_all
+
+
+def _check_entry(entry: RegistryEntry, policy: Policy, today: date) -> Rejection | None:
+    """The one rejection an inference-only policy can produce, or None."""
+    rejections = _check_all(entry, policy, today)
+    assert len(rejections) <= 1
+    if rejections:
+        assert rejections[0].rule == "inference"
+    return rejections[0] if rejections else None
+
 
 TODAY = date(2026, 6, 1)
 GB = Policy(inference_in="GB")

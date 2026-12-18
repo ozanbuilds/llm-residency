@@ -303,3 +303,92 @@ def test_reported_check_has_a_reason_exactly_when_not_allowed() -> None:
         ReportedCheck.model_validate({**base, "allowed": True, "reason": "stale"})
     with pytest.raises(ValidationError, match="reason exactly when"):
         ReportedCheck.model_validate({**base, "allowed": False})
+
+
+# --- Storage claims and account settings --------------------------------------
+
+
+def storage_data(**overrides: Any) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "scope": "none",
+        "evidence": "Example quote.",
+        "sources": ["https://example.com/docs"],
+        "last_checked": "2026-12-18",
+    }
+    data.update(overrides)
+    return data
+
+
+def setting_data(**overrides: Any) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "id": "example-setting",
+        "provider": "bedrock",
+        "description": "Example.",
+        "evidence": "Example quote.",
+        "sources": ["https://example.com/docs"],
+        "last_checked": "2026-12-18",
+    }
+    data.update(overrides)
+    return data
+
+
+def registry_with(
+    storage: list[dict[str, Any]], settings: list[dict[str, Any]]
+) -> Registry:
+    return Registry.model_validate(
+        {
+            "registry_version": "2026.12.18",
+            "entries": [entry_data(storage=storage)],
+            "account_settings": settings,
+        }
+    )
+
+
+def test_storage_scope_none_means_nothing_kept_and_lists_no_countries() -> None:
+    with pytest.raises(ValidationError, match="scope 'none' must not list countries"):
+        RegistryEntry.model_validate(
+            entry_data(storage=[storage_data(countries=["GB"])])
+        )
+
+
+def test_inference_cannot_be_none() -> None:
+    with pytest.raises(ValidationError):
+        Inference.model_validate(inference_data(scope="none", countries=[]))
+
+
+def test_an_entry_has_at_most_one_default_storage_claim() -> None:
+    with pytest.raises(ValidationError, match="more than one default claim"):
+        RegistryEntry.model_validate(
+            entry_data(storage=[storage_data(), storage_data(scope="unknown")])
+        )
+
+
+def test_storage_claims_must_reference_defined_account_settings() -> None:
+    with pytest.raises(
+        ValidationError, match="unknown account setting 'example-setting'"
+    ):
+        registry_with([storage_data(requires=["example-setting"])], [])
+
+
+def test_account_setting_must_belong_to_the_entry_provider() -> None:
+    with pytest.raises(ValidationError, match="belongs to openai, not bedrock"):
+        registry_with(
+            [storage_data(requires=["example-setting"])],
+            [setting_data(provider="openai")],
+        )
+
+
+def test_account_setting_ids_are_unique() -> None:
+    with pytest.raises(ValidationError, match="duplicate account_settings ids"):
+        registry_with([], [setting_data(), setting_data()])
+
+
+def test_newer_registry_schema_fails_with_a_clear_message() -> None:
+    with pytest.raises(ValidationError, match="newer than this library understands"):
+        Registry.model_validate(
+            {
+                "schema_version": 99,
+                "registry_version": "2026.12.18",
+                "entries": [entry_data()],
+            }
+        )

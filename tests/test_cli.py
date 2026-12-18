@@ -251,3 +251,62 @@ def test_installed_command_checks_the_bundled_registry(gb_policy: Path) -> None:
     )
     assert result.returncode in (0, 1), result.stderr
     assert "keeps inference in GB" in result.stdout
+
+
+# --- Storage rules in policy files ------------------------------------------
+
+
+def policy_file(tmp_path: Path, content: str) -> Path:
+    path = tmp_path / "policy.yaml"
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+def test_storage_rule_fails_without_the_account_setting(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    policy = policy_file(tmp_path, "inference_in: GB\nstorage_in: GB\n")
+    assert check(policy, "--entry", PINNED) == 1
+    out = capsys.readouterr().out
+    assert f"not allowed: {PINNED} doesn't keep inference and data at rest in GB" in out
+    assert "passes if you declare account setting example-retention-none" in out
+
+
+def test_declared_account_setting_passes_and_is_shown(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    policy = policy_file(
+        tmp_path,
+        "inference_in: GB\nstorage_in: GB\naccount_settings: [example-retention-none]\n",
+    )
+    assert check(policy, "--entry", PINNED) == 0
+    out = capsys.readouterr().out
+    assert f"allowed: {PINNED} keeps inference and data at rest in GB" in out
+    assert "storage   nothing kept at rest (requires example-retention-none)" in out
+
+
+def test_entry_failing_both_rules_prints_both_reasons(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    policy = policy_file(tmp_path, "inference_in: GB\nstorage_in: GB\n")
+    assert check(policy, "--entry", "anthropic-us-model-us") == 1
+    out = capsys.readouterr().out
+    assert "docs say inference may run outside GB: US" in out
+    assert "docs say data at rest may be kept outside GB: US" in out
+
+
+def test_unknown_account_setting_in_a_policy_file_is_an_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    policy = policy_file(tmp_path, "storage_in: GB\naccount_settings: [example-typo]\n")
+    assert check(policy, "--entry", PINNED) == 2
+    assert "unknown account settings ['example-typo']" in capsys.readouterr().err
+    assert check(policy, "--model", "uk-model") == 2
+
+
+def test_policy_file_needs_at_least_one_rule(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    policy = policy_file(tmp_path, "max_age_days: 30\n")
+    assert check(policy, "--entry", PINNED) == 2
+    assert "inference_in, storage_in, or both" in capsys.readouterr().err

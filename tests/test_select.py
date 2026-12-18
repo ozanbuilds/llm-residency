@@ -147,7 +147,11 @@ def test_entries_for_the_same_model_are_tried_in_registry_order(
 ) -> None:
     original = next(e for e in registry.entries if e.id == "bedrock-uk-model-eu-west-2")
     twin = original.model_copy(update={"id": "bedrock-uk-model-twin"})
-    reordered = Registry(registry_version="2026.05.01", entries=[twin, original])
+    reordered = Registry(
+        registry_version="2026.05.01",
+        entries=[twin, original],
+        account_settings=registry.account_settings,
+    )
     assert run(reordered, ["uk-model"]).entry_id == "bedrock-uk-model-twin"
 
 

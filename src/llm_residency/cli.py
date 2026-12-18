@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from llm_residency.models import Policy, Registry, Rejection, SelectionResult
+from llm_residency.models import Policy, Registry, Rejection, SelectionResult, Storage
 from llm_residency.registry import load_registry
 from llm_residency.selection import NoAllowedModel, select
 
@@ -105,19 +105,26 @@ def _check(args: argparse.Namespace, today: date) -> int:
             raise _CheckError(_not_found("entry", args.entry, list(entries), registry))
         entry = entries[args.entry]
         # Checking a one-entry registry runs exactly the rules select() uses.
+        # It keeps the account settings, so the policy's declared ones resolve.
         only_this = Registry(
-            registry_version=registry.registry_version, entries=[entry]
+            schema_version=registry.schema_version,
+            registry_version=registry.registry_version,
+            entries=[entry],
+            account_settings=registry.account_settings,
         )
         try:
             result = select(policy, [entry.model], registry=only_this, today=today)
         except NoAllowedModel as error:
-            rejection = error.rejected[0]
             print(
-                f"not allowed: {entry.id} doesn't keep inference in "
-                f"{policy.inference_in} (registry {registry.registry_version})"
+                f"not allowed: {entry.id} doesn't keep {policy.describe()} "
+                f"(registry {registry.registry_version})"
             )
-            print(f"  {rejection.reason}  {rejection.detail}")
+            reason_width = max(len(r.reason) for r in error.rejected)
+            for rejection in error.rejected:
+                print(f"  {rejection.reason:<{reason_width}}  {rejection.detail}")
             return EXIT_NOT_ALLOWED
+        except ValueError as error:  # an account setting the registry doesn't define
+            raise _CheckError(str(error)) from error
     else:
         models = sorted({entry.model for entry in registry.entries})
         for name in args.model:
@@ -128,6 +135,8 @@ def _check(args: argparse.Namespace, today: date) -> int:
         except NoAllowedModel as error:
             print(error)
             return EXIT_NOT_ALLOWED
+        except ValueError as error:  # an account setting the registry doesn't define
+            raise _CheckError(str(error)) from error
 
     _print_allowed(result, policy, registry.registry_version, today)
     _print_rejected(result.rejected)
@@ -186,22 +195,41 @@ def _not_found(kind: str, name: str, known: list[str], registry: Registry) -> st
 def _print_allowed(
     result: SelectionResult, policy: Policy, registry_version: str, today: date
 ) -> None:
-    last_checked = result.inference.last_checked
+    # The evidence that justified this result: one claim per rule in the policy.
+    claims = []
+    if policy.inference_in is not None:
+        claims.append(result.inference)
+    if result.storage is not None:
+        claims.append(result.storage)
+    last_checked = min(claim.last_checked for claim in claims)
     stale_after = last_checked + timedelta(days=policy.max_age_days)
     print(
-        f"allowed: {result.entry_id} keeps inference in {policy.inference_in} "
-        f"(registry {registry_version})"
+        f"allowed: {result.entry_id} keeps {policy.describe()} (registry {registry_version})"
     )
     print(f"  model_id  {result.model_id}")
     print(
         f"  params    {' '.join(f'{key}={value}' for key, value in result.params.items())}"
     )
+    if result.storage is not None:
+        print(f"  storage   {_storage_words(result.storage)}")
     print(
         f"  evidence  last checked {last_checked.isoformat()}, goes stale after "
         f"{stale_after.isoformat()} (in {(stale_after - today).days} days)"
     )
-    for source in result.inference.sources:
+    sources = dict.fromkeys(str(url) for claim in claims for url in claim.sources)
+    for source in sources:
         print(f"  source    {source}")
+
+
+def _storage_words(claim: Storage) -> str:
+    where = (
+        "nothing kept at rest"
+        if claim.scope == "none"
+        else f"kept in {', '.join(claim.countries)}"
+    )
+    if claim.requires:
+        where += f" (requires {', '.join(claim.requires)})"
+    return where
 
 
 def _print_rejected(rejected: list[Rejection]) -> None:

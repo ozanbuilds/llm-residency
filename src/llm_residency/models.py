@@ -90,6 +90,17 @@ Provider = Literal["anthropic", "openai", "bedrock"]
 Scope = Literal["countries", "geography", "global", "unknown"]
 """How precisely the docs describe where inference runs (see ``Inference``)."""
 
+StorageScope = Literal["countries", "geography", "global", "unknown", "none"]
+"""Like ``Scope``, plus ``none``: the docs say nothing is kept at rest (see ``Storage``)."""
+
+Rule = Literal["inference", "storage"]
+"""Which part of a policy a rejection is about."""
+
+SCHEMA_VERSION = 2
+"""The newest registry file format this version of the library understands."""
+
+_SLUG = r"^[a-z0-9]+([.-][a-z0-9]+)*$"
+
 # Keys each provider's params must contain, and which one holds the model ID to send.
 _REQUIRED_PARAMS: dict[str, frozenset[str]] = {
     "anthropic": frozenset({"model", "inference_geo"}),
@@ -150,6 +161,31 @@ class Inference(_Location):
     last_checked: date
 
 
+class Storage(_Location):
+    """Where a deployment keeps your data at rest, according to the provider's documentation.
+
+    "At rest" means anything kept after or around a call: stored conversation
+    state, files, batches, logs that contain prompts, and temporary storage
+    during processing. A claim is only as good as its weakest documented part,
+    so if the docs leave one of those without a location, ``scope`` is
+    ``unknown``.
+
+    ``scope`` works as for ``Inference``, plus ``none``: the docs say nothing is
+    written to storage at all.
+
+    ``requires`` lists the account settings this claim depends on, by id from
+    the registry's ``account_settings``. The claim with an empty ``requires`` is
+    the default. A claim with requirements applies only when a policy declares
+    all of them, because the library can't see your account.
+    """
+
+    scope: StorageScope
+    requires: list[str] = []
+    evidence: str = Field(min_length=1)
+    sources: list[HttpsUrl] = Field(min_length=1)
+    last_checked: date
+
+
 class RegistryEntry(_Model):
     """One LLM deployment: a provider, a model, and the settings that decide where it runs.
 
@@ -163,19 +199,32 @@ class RegistryEntry(_Model):
             anthropic ``model`` and ``inference_geo``; openai ``base_url`` and
             ``model``; bedrock ``region`` and ``model_id``.
         inference: Where the docs say inference runs, with the evidence.
+        storage: Where the docs say data at rest is kept: at most one default
+            claim, plus claims that depend on account settings. Empty means
+            nothing is recorded, so a storage rule treats it as unknown.
     """
 
-    id: str = Field(pattern=r"^[a-z0-9]+([.-][a-z0-9]+)*$")
+    id: str = Field(pattern=_SLUG)
     provider: Provider
     model: str = Field(min_length=1)
     params: dict[str, str]
     inference: Inference
+    storage: list[Storage] = []
 
     @model_validator(mode="after")
     def _check_params(self) -> Self:
         missing = _REQUIRED_PARAMS[self.provider] - self.params.keys()
         if missing:
             raise ValueError(f"{self.provider} params are missing {sorted(missing)}")
+        return self
+
+    @model_validator(mode="after")
+    def _check_storage_claims(self) -> Self:
+        conditions = [frozenset(claim.requires) for claim in self.storage]
+        if conditions.count(frozenset()) > 1:
+            raise ValueError("storage has more than one default claim (empty requires)")
+        if len(set(conditions)) != len(conditions):
+            raise ValueError("storage has two claims with the same requires")
         return self
 
     @property
@@ -233,6 +282,31 @@ class ReportedLocation(_Model):
         return self
 
 
+class AccountSetting(_Model):
+    """A setting on a provider account that some storage claims depend on.
+
+    The library can't see your account, so a policy declares the settings it
+    has in place (``Policy.account_settings``). Each setting is documented, with
+    sources, like everything else in the registry.
+
+    Attributes:
+        id: What policies and claims call it, such as
+            ``bedrock-data-retention-none``.
+        provider: The provider the setting belongs to.
+        description: What has to be true of your account, in one sentence.
+        evidence: A quote from the docs describing the setting's effect.
+        sources: The docs pages read.
+        last_checked: When they were last read.
+    """
+
+    id: str = Field(pattern=_SLUG)
+    provider: Provider
+    description: str = Field(min_length=1)
+    evidence: str = Field(min_length=1)
+    sources: list[HttpsUrl] = Field(min_length=1)
+    last_checked: date
+
+
 class Registry(_Model):
     """The whole registry file: its version, its entries and the reported-location mappings.
 
@@ -241,9 +315,25 @@ class Registry(_Model):
     independently of the library version.
     """
 
+    schema_version: int = Field(default=1, ge=1)
     registry_version: str = Field(pattern=r"^\d{4}\.\d{2}\.\d{2}(\.\d+)?$")
     entries: list[RegistryEntry] = Field(min_length=1)
     reported_locations: list[ReportedLocation] = []
+    account_settings: list[AccountSetting] = []
+
+    @model_validator(mode="before")
+    @classmethod
+    def _check_schema_version(cls, data: object) -> object:
+        # Checked before anything else, so a newer file fails with this message
+        # rather than with errors about fields this version doesn't know.
+        if isinstance(data, dict):
+            version = data.get("schema_version", 1)
+            if isinstance(version, int) and version > SCHEMA_VERSION:
+                raise ValueError(
+                    f"registry schema_version {version} is newer than this library "
+                    f"understands ({SCHEMA_VERSION}): upgrade llm-residency"
+                )
+        return data
 
     @model_validator(mode="after")
     def _check_unique_ids(self) -> Self:
@@ -259,23 +349,69 @@ class Registry(_Model):
             )
         return self
 
+    @model_validator(mode="after")
+    def _check_account_settings(self) -> Self:
+        setting_ids = [setting.id for setting in self.account_settings]
+        duplicates = sorted({i for i in setting_ids if setting_ids.count(i) > 1})
+        if duplicates:
+            raise ValueError(f"duplicate account_settings ids: {duplicates}")
+        providers = {setting.id: setting.provider for setting in self.account_settings}
+        for entry in self.entries:
+            for claim in entry.storage:
+                for setting_id in claim.requires:
+                    if setting_id not in providers:
+                        raise ValueError(
+                            f"{entry.id}: storage requires unknown account setting {setting_id!r}"
+                        )
+                    if providers[setting_id] != entry.provider:
+                        raise ValueError(
+                            f"{entry.id}: account setting {setting_id!r} belongs to "
+                            f"{providers[setting_id]}, not {entry.provider}"
+                        )
+        return self
+
 
 # --- Policy and results -----------------------------------------------------
 
 
 class Policy(_Model):
-    """A residency rule: where LLM inference must happen.
+    """A residency policy: where inference must happen, where data at rest must stay, or both.
 
     Attributes:
         inference_in: The one country inference must stay in, as an ISO 3166-1
             alpha-2 code (``"GB"``, not ``"UK"``). Entries that may run in any
             other country, or anywhere in a wider region, don't satisfy it.
-        max_age_days: Entries whose evidence was last checked longer ago than
-            this are rejected as stale.
+        storage_in: The one country data at rest must stay in. An entry whose
+            docs say nothing is kept at rest also satisfies it.
+        account_settings: Settings you have in place on your provider
+            accounts, by id from the registry's ``account_settings``. Storage
+            claims that depend on a setting count only if it's declared here.
+        max_age_days: Evidence last checked longer ago than this is rejected
+            as stale.
+
+    At least one of ``inference_in`` and ``storage_in`` must be set.
     """
 
-    inference_in: CountryCode
+    inference_in: CountryCode | None = None
+    storage_in: CountryCode | None = None
+    account_settings: list[str] = []
     max_age_days: int = Field(default=90, gt=0)
+
+    @model_validator(mode="after")
+    def _check_has_a_rule(self) -> Self:
+        if self.inference_in is None and self.storage_in is None:
+            raise ValueError("a policy needs inference_in, storage_in, or both")
+        return self
+
+    def describe(self) -> str:
+        """The policy in words, such as ``inference in GB`` or ``inference and data at rest in GB``."""
+        if self.inference_in and self.storage_in:
+            if self.inference_in == self.storage_in:
+                return f"inference and data at rest in {self.inference_in}"
+            return f"inference in {self.inference_in} and data at rest in {self.storage_in}"
+        if self.inference_in:
+            return f"inference in {self.inference_in}"
+        return f"data at rest in {self.storage_in}"
 
 
 class RejectionReason(StrEnum):
@@ -290,11 +426,15 @@ class RejectionReason(StrEnum):
 
 
 class Rejection(_Model):
-    """One registry entry that was not allowed, and why."""
+    """One way a registry entry failed a policy: which rule, and why.
+
+    An entry that fails both rules of a policy has two rejections.
+    """
 
     entry_id: str
     provider: Provider
     model: str
+    rule: Rule
     reason: RejectionReason
     detail: str
 
@@ -312,6 +452,8 @@ class SelectionResult(_Model):
         inference: Why this entry was allowed: what the docs say, the source
             URLs and the date they were last checked. Worth logging next to
             the call it justified.
+        storage: The storage claim that satisfied the policy's ``storage_in``,
+            or ``None`` if the policy has no storage rule.
         rejected: Every considered entry that failed the policy, with its reason.
     """
 
@@ -321,6 +463,7 @@ class SelectionResult(_Model):
     model_id: str
     params: dict[str, str]
     inference: Inference
+    storage: Storage | None = None
     rejected: list[Rejection] = []
 
 

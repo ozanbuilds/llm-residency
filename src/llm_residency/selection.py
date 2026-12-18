@@ -15,7 +15,9 @@ from llm_residency.models import (
     Rejection,
     RejectionReason,
     ReportedCheck,
+    Rule,
     SelectionResult,
+    Storage,
     _Location,
 )
 from llm_residency.registry import load_registry
@@ -48,7 +50,7 @@ class NoAllowedModel(Exception):
         id_width = max((len(r.entry_id) for r in self.rejected), default=0)
         reason_width = max((len(r.reason) for r in self.rejected), default=0)
         header = (
-            f"no deployment keeps inference in {self.policy.inference_in} "
+            f"no deployment keeps {self.policy.describe()} "
             f"(registry {self.registry_version}). Every option was rejected:"
         )
         rows = [
@@ -95,17 +97,23 @@ def select(
     if today is None:
         today = date.today()
 
+    _check_account_settings(policy, registry)
+
     chosen: RegistryEntry | None = None
     rejected: list[Rejection] = []
     for entry in _candidates(registry, prefer):
-        rejection = _check_entry(entry, policy, today)
-        if rejection is not None:
-            rejected.append(rejection)
+        rejections = _check_entry(entry, policy, today)
+        if rejections:
+            rejected.extend(rejections)
         elif chosen is None:
             chosen = entry
 
     if chosen is None:
         raise NoAllowedModel(policy, rejected, registry.registry_version)
+    storage = None
+    if policy.storage_in is not None:
+        claim = _storage_claim(chosen, set(policy.account_settings))
+        storage = claim.model_copy(deep=True) if claim is not None else None
     return SelectionResult(
         entry_id=chosen.id,
         provider=chosen.provider,
@@ -115,6 +123,7 @@ def select(
         # cached), so the caller gets copies it can change safely.
         params=dict(chosen.params),
         inference=chosen.inference.model_copy(deep=True),
+        storage=storage,
         rejected=rejected,
     )
 
@@ -153,8 +162,12 @@ def check_reported(
         reported", not "the whole request stayed inside".
 
     Raises:
-        ValueError: The registry defines no reported location for ``provider``.
+        ValueError: The registry defines no reported location for ``provider``,
+            or ``policy`` has no ``inference_in`` (reported locations are about
+            where inference ran).
     """
+    if policy.inference_in is None:
+        raise ValueError("check_reported() needs a policy with inference_in")
     if registry is None:
         registry = _bundled_registry()
     if today is None:
@@ -272,7 +285,8 @@ def _judge(location: _Location, country: str) -> tuple[str, list[str]]:
     """How a described location relates to a one-country policy.
 
     Returns ``("inside", [])``, ``("outside", <countries outside>)``,
-    ``("geography", [])``, ``("global", [])`` or ``("unknown", [])``. This is
+    ``("geography", [])``, ``("global", [])``, ``("unknown", [])`` or, for
+    storage, ``("none", [])`` (nothing kept at rest, which satisfies a rule). This is
     the one place the matching rule lives: a location satisfies the policy only
     if every country it names is the policy's country. A list that includes the
     policy's country among others (an EU-wide profile that includes GB) is
@@ -284,38 +298,70 @@ def _judge(location: _Location, country: str) -> tuple[str, list[str]]:
     return (location.scope, [])
 
 
-def _check_entry(entry: RegistryEntry, policy: Policy, today: date) -> Rejection | None:
-    """Return why ``entry`` fails ``policy``, or ``None`` if the entry is allowed.
+def _check_account_settings(policy: Policy, registry: Registry) -> None:
+    known = sorted(setting.id for setting in registry.account_settings)
+    missing = [s for s in policy.account_settings if s not in known]
+    if missing:
+        # A typo here would silently drop the claims the setting unlocks.
+        raise ValueError(
+            f"unknown account settings {missing} (registry {registry.registry_version}). "
+            f"Known settings: {known}"
+        )
 
-    Location is checked first. An entry is reported as stale only if its location
-    would otherwise satisfy the policy, so ``stale`` always means "this would
-    qualify if someone re-checked the docs".
+
+def _check_entry(entry: RegistryEntry, policy: Policy, today: date) -> list[Rejection]:
+    """Return every way ``entry`` fails ``policy``: empty if the entry is allowed.
+
+    Each rule the policy sets (inference, storage) is checked on its own, so an
+    entry can fail both. Within a rule, location is checked first: ``stale`` is
+    reported only if the location would otherwise satisfy the policy, so it
+    always means "this would qualify if someone re-checked the docs".
     """
+    rejections = []
+    if policy.inference_in is not None:
+        rejection = _check_inference(entry, policy, today)
+        if rejection is not None:
+            rejections.append(rejection)
+    if policy.storage_in is not None:
+        rejection = _check_storage(entry, policy, today)
+        if rejection is not None:
+            rejections.append(rejection)
+    return rejections
+
+
+def _check_inference(
+    entry: RegistryEntry, policy: Policy, today: date
+) -> Rejection | None:
     inference = entry.inference
     country = policy.inference_in
+    assert country is not None
 
     verdict, outside = _judge(inference, country)
     if verdict == "outside":
         return _reject(
             entry,
+            "inference",
             RejectionReason.OUTSIDE_POLICY,
             f"docs say inference may run outside {country}: {', '.join(outside)}",
         )
     if verdict == "geography":
         return _reject(
             entry,
+            "inference",
             RejectionReason.OUTSIDE_POLICY,
             f"docs describe a multi-country area: {inference.label}",
         )
     if verdict == "global":
         return _reject(
             entry,
+            "inference",
             RejectionReason.OUTSIDE_POLICY,
             "docs say inference may run in any geography",
         )
     if verdict == "unknown":
         return _reject(
             entry,
+            "inference",
             RejectionReason.UNKNOWN,
             "docs don't say where inference runs",
         )
@@ -324,6 +370,7 @@ def _check_entry(entry: RegistryEntry, policy: Policy, today: date) -> Rejection
     if age > policy.max_age_days:
         return _reject(
             entry,
+            "inference",
             RejectionReason.STALE,
             f"last checked {inference.last_checked.isoformat()}, {age} days ago "
             f"(limit {policy.max_age_days})",
@@ -331,11 +378,97 @@ def _check_entry(entry: RegistryEntry, policy: Policy, today: date) -> Rejection
     return None
 
 
-def _reject(entry: RegistryEntry, reason: RejectionReason, detail: str) -> Rejection:
+def _storage_claim(entry: RegistryEntry, declared: set[str]) -> Storage | None:
+    """The storage claim that applies, given the account settings a policy declares.
+
+    That's the claim with the most requirements among those whose requirements
+    are all declared, which falls back to the default claim (no requirements).
+    Ties go to the claim listed first. ``None`` if no claim applies.
+    """
+    applicable = [claim for claim in entry.storage if set(claim.requires) <= declared]
+    if not applicable:
+        return None
+    return max(applicable, key=lambda claim: len(claim.requires))
+
+
+def _check_storage(
+    entry: RegistryEntry, policy: Policy, today: date
+) -> Rejection | None:
+    country = policy.storage_in
+    assert country is not None
+    declared = set(policy.account_settings)
+    claim = _storage_claim(entry, declared)
+
+    problem: tuple[RejectionReason, str] | None = None
+    if claim is None:
+        problem = (
+            RejectionReason.UNKNOWN,
+            "no storage claim is recorded for this deployment",
+        )
+    else:
+        verdict, outside = _judge(claim, country)
+        if verdict == "outside":
+            problem = (
+                RejectionReason.OUTSIDE_POLICY,
+                f"docs say data at rest may be kept outside {country}: {', '.join(outside)}",
+            )
+        elif verdict == "geography":
+            problem = (
+                RejectionReason.OUTSIDE_POLICY,
+                f"docs say data at rest may be kept in a multi-country area: {claim.label}",
+            )
+        elif verdict == "global":
+            problem = (
+                RejectionReason.OUTSIDE_POLICY,
+                "docs say data at rest may be kept in any geography",
+            )
+        elif verdict == "unknown":
+            problem = (
+                RejectionReason.UNKNOWN,
+                "docs don't say where all data at rest is kept",
+            )
+
+    if problem is not None:
+        reason, detail = problem
+        return _reject(
+            entry, "storage", reason, detail + _storage_hint(entry, declared, country)
+        )
+
+    assert claim is not None
+    age = (today - claim.last_checked).days
+    if age > policy.max_age_days:
+        return _reject(
+            entry,
+            "storage",
+            RejectionReason.STALE,
+            f"storage evidence last checked {claim.last_checked.isoformat()}, {age} days ago "
+            f"(limit {policy.max_age_days})",
+        )
+    return None
+
+
+def _storage_hint(entry: RegistryEntry, declared: set[str], country: str) -> str:
+    """Name the undeclared account settings that would make storage pass, if any."""
+    options = [
+        sorted(set(claim.requires) - declared)
+        for claim in entry.storage
+        if not set(claim.requires) <= declared
+        and _judge(claim, country)[0] in ("inside", "none")
+    ]
+    if not options:
+        return ""
+    missing = min(options, key=len)
+    return f"; passes if you declare account setting {', '.join(missing)}"
+
+
+def _reject(
+    entry: RegistryEntry, rule: Rule, reason: RejectionReason, detail: str
+) -> Rejection:
     return Rejection(
         entry_id=entry.id,
         provider=entry.provider,
         model=entry.model,
+        rule=rule,
         reason=reason,
         detail=detail,
     )
