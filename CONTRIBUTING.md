@@ -26,6 +26,7 @@ Every fact in the registry must come from an official provider docs page that yo
 - Quote the sentences that support the entry in `evidence`, so the next reviewer can compare without guessing what you saw.
 - Never fill in a value from memory, a blog post, a forum answer or another tool's output.
 - If the docs don't settle where inference runs, set `scope: unknown` and write `TODO: verify` in the evidence. `select()` rejects such entries as `unknown`, which is the safe default.
+- If two official pages of the same provider disagree, record the wider claim and quote both pages. Choosing the narrower one would be your judgment, not the provider's documentation.
 - Never describe an entry as "verified". It records what the docs said on a date, nothing more.
 
 ## Adding a registry entry

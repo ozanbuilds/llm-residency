@@ -94,7 +94,7 @@ False outside_policy bedrock reported 'eu-central-1' (Europe (Frankfurt)): infer
 
 - **Anthropic** reports `usage.inference_geo` in each response: `us` or `global`.
 - **Amazon Bedrock** records `inferenceRegion` in CloudTrail events (see [AWS's CloudTrail page](https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html) for where it appears). AWS says it names one Region that served the request, not necessarily every Region involved, so `check.complete` is `False`. A Region outside your policy is a violation. A Region inside it means none was reported, not proof that the whole request stayed in.
-- **OpenAI** doesn't document a reported location, so there's nothing to check.
+- **OpenAI** and **Azure** don't document a reported location, so there's nothing to check.
 
 A missing or undocumented value is never treated as allowed: it comes back as `unknown`.
 
@@ -135,6 +135,31 @@ Where data is kept at rest often depends on how *your account* is set up, which 
 | Anthropic | In the US: "workspace geo" controls where data is stored at rest, and `us` is its only value. |
 | OpenAI | Unknown: persistent content stays in the project's region, but the docs don't say where abuse-monitoring logs (which can hold prompts and responses for 30 days) are kept, and regions without regional processing may store content temporarily elsewhere. |
 | Amazon Bedrock (London) | Unknown by default. Nothing is kept at rest when your data retention mode is `none` in that Region: declare `bedrock-data-retention-none`. |
+| Azure | Europe-wide, per one page. Microsoft's data privacy page says data at rest stays in the resource's geography (the United Kingdom for London), but its region availability page names "the designated Azure geography (Americas, Europe, Asia Pacific, and Middle East and Africa)". When official pages disagree, the registry records the wider claim. |
+
+## Azure: settings for the deployment, not the call
+
+*Added in 0.4.0 (not released yet).*
+
+On Azure, where inference runs is fixed when you create a deployment: the resource's region plus the deployment type. Your app then calls its own resource and deployment name, which the library can't know. So for Azure, `result.params` are the settings to create the deployment with:
+
+```python
+from llm_residency import Policy, select
+
+result = select(Policy(inference_in="GB"), prefer=["gpt-4o"])
+print(result.entry_id, result.params)
+```
+
+```text
+azure-gpt-4o-2024-11-20-standard-uksouth {'location': 'uksouth', 'sku': 'Standard', 'model': 'gpt-4o', 'model_version': '2024-11-20'}
+```
+
+What Microsoft's docs say today (registry 2026.12.18.5):
+
+- **Global** deployment types "May be processed in any Azure region". This is the type new models launch with.
+- **Data Zone** types stay in a zone (US, EU or APAC), but the EU zone "can include" Norway and Switzerland, and "Microsoft can add regions to either data zone without prior notice". There's no UK zone.
+- **Standard** (regional) deployments stay "within the customer-specified Azure geography". For London that's the United Kingdom. Azure's "Europe" geography is West Europe (Netherlands) plus North Europe (Ireland), so a regional deployment there can run in either country.
+- **In London, regional options are running out.** The only pay-per-token text model new customers can deploy regionally there is `gpt-4o` (2024-11-20), which Microsoft lists as Legacy, retiring on 14 April 2027.
 
 ## How it decides
 
@@ -146,7 +171,7 @@ Where data is kept at rest often depends on how *your account* is set up, which 
 
 ## What it covers
 
-- **Providers:** the Anthropic API, the OpenAI API and Amazon Bedrock.
+- **Providers:** the Anthropic API, the OpenAI API, Amazon Bedrock and (from 0.4.0) Azure: Foundry Models sold by Azure, including Azure OpenAI.
 - **Rules:** where inference runs, and (from 0.3.0) where data at rest is kept. How long data is retained, and subprocessors, aren't covered yet.
 
 ## What it doesn't do
