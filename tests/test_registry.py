@@ -4,11 +4,12 @@ Logic tests use small fixture files instead (tests/test_loader.py). These tests
 check that the shipped data is well formed and follows the source rules.
 """
 
+import re
 from datetime import date
 
 import pytest
 
-from llm_residency import Registry, RegistryEntry, load_registry
+from llm_residency import Registry, RegistryEntry, ReportedLocation, load_registry
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +36,10 @@ def test_registry_version_is_not_older_than_its_newest_check(
     registry: Registry,
 ) -> None:
     # The version must be bumped whenever an entry is re-checked or changed.
-    newest = max(entry.inference.last_checked for entry in registry.entries)
+    newest = max(
+        [entry.inference.last_checked for entry in registry.entries]
+        + [mapping.last_checked for mapping in registry.reported_locations]
+    )
     version_date = date(*map(int, registry.registry_version.split(".")[:3]))
     assert version_date >= newest
 
@@ -70,3 +74,38 @@ def test_evidence_never_claims_to_be_verified(registry: Registry) -> None:
     # Entries record evidence, not proof.
     for entry in registry.entries:
         assert "verified" not in entry.inference.evidence.lower(), entry.id
+
+
+# --- Reported-location mappings ----------------------------------------------
+
+
+def mapping(registry: Registry, provider: str) -> ReportedLocation:
+    return next(m for m in registry.reported_locations if m.provider == provider)
+
+
+def test_anthropic_and_bedrock_reported_locations_are_mapped(
+    registry: Registry,
+) -> None:
+    assert {m.provider for m in registry.reported_locations} == {"anthropic", "bedrock"}
+    for m in registry.reported_locations:
+        assert all(url.scheme == "https" for url in m.sources), m.provider
+        assert m.last_checked <= date.today(), m.provider
+
+
+def test_anthropic_reports_us_or_global_and_says_where_inference_ran(
+    registry: Registry,
+) -> None:
+    anthropic = mapping(registry, "anthropic")
+    assert anthropic.complete
+    values = {v.value: (v.scope, v.countries) for v in anthropic.values}
+    assert values == {"us": ("countries", ["US"]), "global": ("global", [])}
+
+
+def test_bedrock_reports_one_region_among_possibly_several(registry: Registry) -> None:
+    bedrock = mapping(registry, "bedrock")
+    assert not bedrock.complete
+    london = next(v for v in bedrock.values if v.value == "eu-west-2")
+    assert (london.countries, london.label) == (["GB"], "Europe (London)")
+    for value in bedrock.values:
+        assert re.fullmatch(r"[a-z]{2}(-[a-z]+)+-\d", value.value), value.value
+        assert value.scope == "countries" and len(value.countries) == 1, value.value

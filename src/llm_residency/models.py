@@ -103,7 +103,28 @@ _MODEL_ID_PARAM: dict[str, str] = {
 }
 
 
-class Inference(_Model):
+class _Location(_Model):
+    # A place described the way providers describe it. The rules that keep
+    # scope, countries and label consistent live here, so registry entries and
+    # reported values follow exactly the same ones.
+    scope: Scope
+    countries: list[CountryCode] = []
+    label: str | None = None
+
+    @model_validator(mode="after")
+    def _check_scope_fields(self) -> Self:
+        if self.scope == "countries" and not self.countries:
+            raise ValueError("scope 'countries' needs at least one country")
+        if self.scope != "countries" and self.countries:
+            raise ValueError(f"scope {self.scope!r} must not list countries")
+        if self.scope == "geography" and not self.label:
+            raise ValueError("scope 'geography' needs a label naming the area")
+        if len(set(self.countries)) != len(self.countries):
+            raise ValueError(f"countries contains duplicates: {self.countries}")
+        return self
+
+
+class Inference(_Location):
     """Where a deployment runs inference, according to the provider's documentation.
 
     This is evidence, not proof: it records what a docs page said on
@@ -124,24 +145,9 @@ class Inference(_Model):
     different countries at different providers.
     """
 
-    scope: Scope
-    countries: list[CountryCode] = []
-    label: str | None = None
     evidence: str = Field(min_length=1)
     sources: list[HttpsUrl] = Field(min_length=1)
     last_checked: date
-
-    @model_validator(mode="after")
-    def _check_scope_fields(self) -> Self:
-        if self.scope == "countries" and not self.countries:
-            raise ValueError("scope 'countries' needs at least one country")
-        if self.scope != "countries" and self.countries:
-            raise ValueError(f"scope {self.scope!r} must not list countries")
-        if self.scope == "geography" and not self.label:
-            raise ValueError("scope 'geography' needs a label naming the area")
-        if len(set(self.countries)) != len(self.countries):
-            raise ValueError(f"countries contains duplicates: {self.countries}")
-        return self
 
 
 class RegistryEntry(_Model):
@@ -182,8 +188,53 @@ class RegistryEntry(_Model):
         return self.params[_MODEL_ID_PARAM[self.provider]]
 
 
+class ReportedValue(_Location):
+    """One value a provider can report after a call, and the place it means.
+
+    For example Anthropic's ``usage.inference_geo`` value ``"us"`` means
+    ``countries: [US]``, and Bedrock's ``inferenceRegion`` value
+    ``"eu-west-2"`` means ``countries: [GB]`` with label ``Europe (London)``.
+    """
+
+    value: str = Field(min_length=1)
+
+
+class ReportedLocation(_Model):
+    """What a provider's documentation says about the location it reports after a call.
+
+    Attributes:
+        provider: The provider that reports it.
+        field: Where the value appears, in words, such as
+            ``usage.inference_geo in the Messages API response``.
+        complete: Whether the docs present the value as the full record of
+            where inference ran. ``False`` means it names one location that
+            served the request, and others may have been involved.
+        values: Every value the docs define, each with its meaning. A value
+            not listed here is treated as unknown.
+        evidence: A quote from the docs supporting the mapping.
+        sources: The docs pages read.
+        last_checked: When they were last read.
+    """
+
+    provider: Provider
+    field: str = Field(min_length=1)
+    complete: bool
+    values: list[ReportedValue] = Field(min_length=1)
+    evidence: str = Field(min_length=1)
+    sources: list[HttpsUrl] = Field(min_length=1)
+    last_checked: date
+
+    @model_validator(mode="after")
+    def _check_unique_values(self) -> Self:
+        names = [v.value for v in self.values]
+        duplicates = sorted({n for n in names if names.count(n) > 1})
+        if duplicates:
+            raise ValueError(f"duplicate reported values: {duplicates}")
+        return self
+
+
 class Registry(_Model):
-    """The whole registry file: its version and its entries.
+    """The whole registry file: its version, its entries and the reported-location mappings.
 
     ``registry_version`` is a date (``YYYY.MM.DD``, with ``.1``, ``.2``… for a
     second change on the same day). It changes whenever the data changes,
@@ -192,6 +243,7 @@ class Registry(_Model):
 
     registry_version: str = Field(pattern=r"^\d{4}\.\d{2}\.\d{2}(\.\d+)?$")
     entries: list[RegistryEntry] = Field(min_length=1)
+    reported_locations: list[ReportedLocation] = []
 
     @model_validator(mode="after")
     def _check_unique_ids(self) -> Self:
@@ -199,6 +251,12 @@ class Registry(_Model):
         duplicates = sorted({i for i in ids if ids.count(i) > 1})
         if duplicates:
             raise ValueError(f"duplicate entry ids: {duplicates}")
+        providers = [mapping.provider for mapping in self.reported_locations]
+        repeated = sorted({p for p in providers if providers.count(p) > 1})
+        if repeated:
+            raise ValueError(
+                f"more than one reported_locations mapping for: {repeated}"
+            )
         return self
 
 

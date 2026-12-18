@@ -14,6 +14,7 @@ from llm_residency import (
     Registry,
     RegistryEntry,
     RejectionReason,
+    ReportedLocation,
     SelectionResult,
 )
 
@@ -211,6 +212,61 @@ def test_registry_version_accepts_dates(version: str) -> None:
 def test_registry_version_rejects_non_dates(version: str) -> None:
     with pytest.raises(ValidationError):
         Registry(registry_version=version, entries=[entry_data()])
+
+
+# --- Reported-location mappings ----------------------------------------------
+
+
+def mapping_data(**overrides: Any) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "provider": "bedrock",
+        "field": "inferenceRegion in the CloudTrail event",
+        "complete": False,
+        "values": [{"value": "eu-west-2", "scope": "countries", "countries": ["GB"]}],
+        "evidence": "Example quote.",
+        "sources": ["https://example.com/docs"],
+        "last_checked": "2026-12-18",
+    }
+    data.update(overrides)
+    return data
+
+
+def test_reported_values_follow_the_same_scope_rules_as_entries() -> None:
+    with pytest.raises(ValidationError, match="needs at least one country"):
+        ReportedLocation.model_validate(
+            mapping_data(values=[{"value": "eu-west-2", "scope": "countries"}])
+        )
+    with pytest.raises(ValidationError, match="use 'GB'"):
+        ReportedLocation.model_validate(
+            mapping_data(
+                values=[{"value": "x", "scope": "countries", "countries": ["UK"]}]
+            )
+        )
+
+
+def test_reported_values_must_be_unique() -> None:
+    value = {"value": "eu-west-2", "scope": "countries", "countries": ["GB"]}
+    with pytest.raises(ValidationError, match="duplicate reported values"):
+        ReportedLocation.model_validate(mapping_data(values=[value, value]))
+
+
+def test_registry_allows_one_mapping_per_provider() -> None:
+    data = {
+        "registry_version": "2026.12.18",
+        "entries": [entry_data()],
+        "reported_locations": [mapping_data(), mapping_data()],
+    }
+    with pytest.raises(
+        ValidationError, match="more than one reported_locations mapping"
+    ):
+        Registry.model_validate(data)
+
+
+def test_reported_locations_are_optional() -> None:
+    registry = Registry.model_validate(
+        {"registry_version": "2026.12.18", "entries": [entry_data()]}
+    )
+    assert registry.reported_locations == []
 
 
 # --- Results ----------------------------------------------------------------

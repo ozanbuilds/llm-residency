@@ -11,6 +11,8 @@ from llm_residency.models import (
     RegistryEntry,
     Rejection,
     RejectionReason,
+    ReportedLocation,
+    ReportedValue,
     SelectionResult,
 )
 from llm_residency.registry import load_registry
@@ -24,6 +26,8 @@ __all__ = [
     "RegistryEntry",
     "Rejection",
     "RejectionReason",
+    "ReportedLocation",
+    "ReportedValue",
     "SelectionResult",
     "load_registry",
     "select",

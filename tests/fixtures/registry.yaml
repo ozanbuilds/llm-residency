@@ -140,3 +140,27 @@ entries:
       evidence: Example quote saying inference stays in London.
       sources: [https://example.com/docs/mixed-model-bedrock]
       last_checked: 2026-05-01
+
+# Made-up reported-location mappings for testing check_reported(). Anthropic's
+# report is documented as complete; Bedrock's names one Region of possibly
+# several, like the real providers.
+reported_locations:
+  - provider: anthropic
+    field: usage.inference_geo in the response
+    complete: true
+    values:
+      - {value: us, scope: countries, countries: [US], label: us}
+      - {value: global, scope: global, label: global}
+    evidence: Example quote saying the response reports where inference ran.
+    sources: [https://example.com/docs/anthropic-reported]
+    last_checked: 2026-05-01
+
+  - provider: bedrock
+    field: inferenceRegion in the CloudTrail event
+    complete: false
+    values:
+      - {value: eu-west-2, scope: countries, countries: [GB], label: "Europe (London)"}
+      - {value: eu-central-1, scope: countries, countries: [DE], label: "Europe (Frankfurt)"}
+    evidence: Example quote saying the event names one Region that served the request.
+    sources: [https://example.com/docs/bedrock-reported]
+    last_checked: 2026-05-01

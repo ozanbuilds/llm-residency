@@ -148,7 +148,20 @@ def test_record_stores_hash_size_and_date_without_changing_its_input() -> None:
 def test_cited_pages_lists_each_url_once_with_its_entries() -> None:
     pages = cited_pages(load_registry(FIXTURE))
     assert pages["https://example.com/docs/eu-model"] == ["openai-eu-model-eu"]
-    assert len(pages) == 9
+    assert len(pages) == 11  # 9 entry pages + 2 mapping pages
+
+
+def test_reported_location_mappings_are_watched_like_entries() -> None:
+    pages = cited_pages(load_registry(FIXTURE))
+    assert pages["https://example.com/docs/bedrock-reported"] == [
+        "reported_locations:bedrock"
+    ]
+
+
+def test_recheck_due_includes_mappings() -> None:
+    finding = recheck_due(load_registry(FIXTURE), date(2026, 6, 30))
+    assert finding is not None
+    assert "reported_locations:anthropic" in finding.entries
 
 
 # --- Opening issues -----------------------------------------------------------
@@ -220,7 +233,9 @@ def test_recheck_is_due_30_days_before_entries_go_stale() -> None:
     registry = load_registry(FIXTURE)
     finding = recheck_due(registry, date(2026, 6, 30))
     assert finding is not None
-    assert len(finding.entries) == len(registry.entries)
+    assert len(finding.entries) == len(registry.entries) + len(
+        registry.reported_locations
+    )
     assert (
         "- `bedrock-uk-model-eu-west-2`: last checked 2026-05-01, stale after 2026-07-30"
         in (finding.detail)

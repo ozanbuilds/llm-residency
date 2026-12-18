@@ -165,12 +165,37 @@ class Finding:
         return f"{label}: {self.url}"
 
 
+def evidence_items(registry: Registry) -> list[tuple[str, list[str], date]]:
+    """Everything in the registry that carries evidence: (id, source URLs, last checked).
+
+    That's every entry, plus every reported-location mapping, whose id is
+    ``reported_locations:<provider>``.
+    """
+    items = [
+        (
+            entry.id,
+            [str(url) for url in entry.inference.sources],
+            entry.inference.last_checked,
+        )
+        for entry in registry.entries
+    ]
+    items += [
+        (
+            f"reported_locations:{mapping.provider}",
+            [str(url) for url in mapping.sources],
+            mapping.last_checked,
+        )
+        for mapping in registry.reported_locations
+    ]
+    return items
+
+
 def cited_pages(registry: Registry) -> dict[str, list[str]]:
-    """Every source URL in the registry, with the ids of the entries that cite it."""
+    """Every source URL in the registry, with the ids of the items that cite it."""
     pages: dict[str, list[str]] = {}
-    for entry in registry.entries:
-        for url in entry.inference.sources:
-            pages.setdefault(str(url), []).append(entry.id)
+    for item_id, sources, _ in evidence_items(registry):
+        for url in sources:
+            pages.setdefault(url, []).append(item_id)
     return dict(sorted(pages.items()))
 
 
@@ -264,16 +289,16 @@ def recheck_due(
     max_age_days: int = MAX_AGE_DAYS,
     warning_days: int = RECHECK_WARNING_DAYS,
 ) -> Finding | None:
-    """Entries that go stale within ``warning_days``, or already have.
+    """Entries and mappings that go stale within ``warning_days``, or already have.
 
     An unchanged page never opens a "changed" issue, so without this nobody
     would be reminded to re-check its entries before they go stale.
     """
     due = []
-    for entry in registry.entries:
-        stale_after = entry.inference.last_checked + timedelta(days=max_age_days)
+    for item_id, _, last_checked in evidence_items(registry):
+        stale_after = last_checked + timedelta(days=max_age_days)
         if (stale_after - today).days <= warning_days:
-            due.append((entry.id, entry.inference.last_checked, stale_after))
+            due.append((item_id, last_checked, stale_after))
     if not due:
         return None
     lines = "\n".join(
@@ -284,7 +309,7 @@ def recheck_due(
         "recheck_due",
         None,
         tuple(entry_id for entry_id, _, _ in due),
-        f"These entries go stale within {warning_days} days, or already have:\n\n{lines}",
+        f"These registry entries and mappings go stale within {warning_days} days, or already have:\n\n{lines}",
     )
 
 
