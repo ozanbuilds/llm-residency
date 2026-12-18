@@ -74,6 +74,15 @@ Entries live in [`src/llm_residency/data/registry.yaml`](src/llm_residency/data/
 3. Run the checks. The registry tests check sources, dates and the hash file.
 4. Open a pull request that links the docs pages you read.
 
+## Adding or correcting a reported-location mapping
+
+`check_reported()` relies on the `reported_locations` section at the end of the registry. Each provider has one mapping, and the same source rule applies:
+
+- `field`: where the provider reports the value, in words (for example, `usage.inference_geo in the Messages API response`).
+- `complete`: `true` only if the docs present the value as the full record of where inference ran. If they say it may name one location among several, as AWS does for CloudTrail's `inferenceRegion`, use `false`.
+- `values`: only the values the docs define, each with its `scope` and `countries`. A value that isn't listed is treated as `unknown`, which is the safe default. Map a cloud Region to its country through the provider's own statement of where it is, such as the Geography column on AWS's Regions page.
+- `evidence`, `sources`, `last_checked`: as for entries. Then bump `registry_version` and record the hash of any new source page.
+
 ## Correcting an entry
 
 Update the fields and replace the quote in `evidence`. Set `last_checked` only if you re-read every one of the entry's sources, then bump `registry_version`.

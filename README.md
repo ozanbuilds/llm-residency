@@ -64,6 +64,38 @@ Choose how to pin:
 
 Exit codes: `0` allowed, `1` not allowed, `2` the check couldn't run. To set it up, copy the [example workflow](https://github.com/ozanbuilds/llm-residency/blob/main/examples/github-actions/llm-residency.yml) and [example policy](https://github.com/ozanbuilds/llm-residency/blob/main/examples/policy.yaml) into your repo.
 
+## After the call: check where it ran
+
+*Added in 0.2.0 (not released yet).*
+
+Some providers report where a request ran. `check_reported()` judges that report against your policy, using the meaning the provider's docs give each value. It detects rather than prevents, because by then inference has already happened. Use it for logs, alerts and audits.
+
+```python
+from llm_residency import Policy, check_reported
+
+# Anthropic: the response says where inference ran.
+# response = client.messages.create(..., inference_geo="us")
+reported = "us"  # response.usage.inference_geo
+check = check_reported(Policy(inference_in="US"), "anthropic", reported)
+print(check.allowed, check.detail)
+
+# Bedrock: CloudTrail records a Region that served each request.
+reported = "eu-central-1"  # the inferenceRegion in the CloudTrail event
+check = check_reported(Policy(inference_in="GB"), "bedrock", reported)
+print(check.allowed, check.reason, check.detail)
+```
+
+```text
+True anthropic reported 'us': inference ran in US
+False outside_policy bedrock reported 'eu-central-1' (Europe (Frankfurt)): inference ran outside GB: DE
+```
+
+- **Anthropic** reports `usage.inference_geo` in each response: `us` or `global`.
+- **Amazon Bedrock** records `inferenceRegion` in CloudTrail events (see [AWS's CloudTrail page](https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html) for where it appears). AWS says it names one Region that served the request, not necessarily every Region involved, so `check.complete` is `False`. A Region outside your policy is a violation. A Region inside it means none was reported, not proof that the whole request stayed in.
+- **OpenAI** doesn't document a reported location, so there's nothing to check.
+
+A missing or undocumented value is never treated as allowed: it comes back as `unknown`.
+
 ## How it decides
 
 - **A country is not a region.** Policies use ISO country codes (`GB`, not `UK`). A GB policy never matches an EU-wide or global deployment, even one whose list of locations includes London.
