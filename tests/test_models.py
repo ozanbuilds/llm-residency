@@ -150,6 +150,11 @@ def test_misspelt_field_is_an_error_not_ignored() -> None:
         ("anthropic", {"model": "m"}, "inference_geo"),
         ("openai", {"model": "m"}, "base_url"),
         ("bedrock", {"region": "eu-west-2"}, "model_id"),
+        (
+            "azure",
+            {"location": "uksouth", "sku": "Standard", "model": "gpt-x"},
+            "model_version",
+        ),
     ],
 )
 def test_each_provider_needs_its_params(
@@ -165,6 +170,16 @@ def test_each_provider_needs_its_params(
         ("anthropic", {"model": "claude-x", "inference_geo": "us"}, "claude-x"),
         ("openai", {"model": "gpt-x", "base_url": "https://example.com/v1"}, "gpt-x"),
         ("bedrock", {"region": "eu-west-2", "model_id": "eu.vendor.x"}, "eu.vendor.x"),
+        (
+            "azure",
+            {
+                "location": "uksouth",
+                "sku": "Standard",
+                "model": "gpt-x",
+                "model_version": "2026-01-01",
+            },
+            "gpt-x",
+        ),
     ],
 )
 def test_model_id_comes_from_the_provider_specific_param(
@@ -178,7 +193,7 @@ def test_model_id_comes_from_the_provider_specific_param(
 
 def test_unknown_provider_is_rejected() -> None:
     with pytest.raises(ValidationError):
-        RegistryEntry(**entry_data(provider="azure"))
+        RegistryEntry(**entry_data(provider="example-cloud"))
 
 
 @pytest.mark.parametrize("bad_id", ["Has-Capitals", "has spaces", "-leading-dash", ""])

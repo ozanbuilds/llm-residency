@@ -84,8 +84,8 @@ class _Model(BaseModel):
 
 # --- Registry ---------------------------------------------------------------
 
-Provider = Literal["anthropic", "openai", "bedrock"]
-"""The providers v0.1 knows about."""
+Provider = Literal["anthropic", "openai", "bedrock", "azure"]
+"""The providers the registry covers. ``azure`` means Foundry Models sold by Azure."""
 
 Scope = Literal["countries", "geography", "global", "unknown"]
 """How precisely the docs describe where inference runs (see ``Inference``)."""
@@ -106,11 +106,15 @@ _REQUIRED_PARAMS: dict[str, frozenset[str]] = {
     "anthropic": frozenset({"model", "inference_geo"}),
     "openai": frozenset({"base_url", "model"}),
     "bedrock": frozenset({"region", "model_id"}),
+    # Azure fixes residency when the deployment is created, so its params are the
+    # deployment's settings. Calls go to the app's own resource and deployment name.
+    "azure": frozenset({"location", "sku", "model", "model_version"}),
 }
 _MODEL_ID_PARAM: dict[str, str] = {
     "anthropic": "model",
     "openai": "model",
     "bedrock": "model_id",
+    "azure": "model",
 }
 
 
@@ -197,7 +201,10 @@ class RegistryEntry(_Model):
             (see ``model_id``).
         params: The settings the app passes to the provider. Required keys:
             anthropic ``model`` and ``inference_geo``; openai ``base_url`` and
-            ``model``; bedrock ``region`` and ``model_id``.
+            ``model``; bedrock ``region`` and ``model_id``. On azure they are
+            the settings to create the deployment with: ``location``, ``sku``
+            (the deployment type's SKU code, such as ``Standard``), ``model``
+            and ``model_version``.
         inference: Where the docs say inference runs, with the evidence.
         storage: Where the docs say data at rest is kept: at most one default
             claim, plus claims that depend on account settings. Empty means
@@ -232,7 +239,8 @@ class RegistryEntry(_Model):
         """The exact model ID to send to the provider's API.
 
         On Bedrock this can include a cross-Region profile prefix, for example
-        ``eu.anthropic.claude-haiku-5-5``.
+        ``eu.anthropic.claude-haiku-5-5``. On Azure it is the model to deploy:
+        calls then name your deployment, not the model.
         """
         return self.params[_MODEL_ID_PARAM[self.provider]]
 
@@ -446,9 +454,11 @@ class SelectionResult(_Model):
         entry_id: The registry entry that was chosen.
         provider: Which API to call.
         model: The model maker's name (what ``prefer=`` matched).
-        model_id: The exact model ID to send to the API.
+        model_id: The exact model ID to send to the API (on Azure, the model
+            to deploy).
         params: The provider settings to pass, such as Region, base URL or
-            ``inference_geo``.
+            ``inference_geo``. On Azure, the settings to create the deployment
+            with.
         inference: Why this entry was allowed: what the docs say, the source
             URLs and the date they were last checked. Worth logging next to
             the call it justified.

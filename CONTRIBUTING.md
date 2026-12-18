@@ -34,7 +34,7 @@ Entries live in [`src/llm_residency/data/registry.yaml`](src/llm_residency/data/
 
 ```yaml
 - id: bedrock-claude-haiku-5-5-eu-west-2 # lowercase and hyphens; never renamed once released
-  provider: bedrock # anthropic, openai or bedrock
+  provider: bedrock # anthropic, openai, bedrock or azure
   model: claude-haiku-5-5 # the model maker's name: what prefer= and --model match
   params: # exactly what the app passes to the provider
     region: eu-west-2
@@ -66,6 +66,7 @@ Entries live in [`src/llm_residency/data/registry.yaml`](src/llm_residency/data/
 - anthropic: `model` and `inference_geo`. Always set `inference_geo`, because a workspace can have its own default.
 - openai: `base_url` and `model`.
 - bedrock: `region` and `model_id`. Called from a different Region, the same cross-Region profile can route to different places, so an entry is only valid for its `region`.
+- azure: `location`, `sku`, `model` and `model_version`. These are the settings to create the deployment with: the resource's region, the deployment type's SKU code (such as `Standard` or `GlobalStandard`), and the model and version. Azure decides where inference runs when the deployment is created, and apps then call their own resource and deployment name, which the registry can't know.
 
 **Then:**
 
