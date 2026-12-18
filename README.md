@@ -33,7 +33,7 @@ else:
         print(rejection.entry_id, rejection.reason, rejection.detail)
 ```
 
-With registry version 2026.12.17, only Claude Sonnet 5.5 on Amazon Bedrock in London qualifies:
+With registry version 2026.12.18.2, only Claude Sonnet 5.5 on Amazon Bedrock in London qualifies:
 
 ```text
 bedrock anthropic.claude-sonnet-5-5 {'region': 'eu-west-2', 'model_id': 'anthropic.claude-sonnet-5-5'}
@@ -53,7 +53,7 @@ Your app passes `result.params` to the provider's SDK. llm-residency never calls
 
 ```console
 $ llm-residency check --policy policy.yaml --entry anthropic-claude-sonnet-5-5-global
-not allowed: anthropic-claude-sonnet-5-5-global doesn't keep inference in GB (registry 2026.12.17)
+not allowed: anthropic-claude-sonnet-5-5-global doesn't keep inference in GB (registry 2026.12.18.2)
   outside_policy  docs say inference may run in any geography
 ```
 
@@ -66,7 +66,7 @@ Exit codes: `0` allowed, `1` not allowed, `2` the check couldn't run. To set it 
 
 ## After the call: check where it ran
 
-*Added in 0.2.0 (not released yet).*
+*Added in 0.2.0.*
 
 Some providers report where a request ran. `check_reported()` judges that report against your policy, using the meaning the provider's docs give each value. It detects rather than prevents, because by then inference has already happened. Use it for logs, alerts and audits.
 
