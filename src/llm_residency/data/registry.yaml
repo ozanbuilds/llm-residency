@@ -12,7 +12,7 @@
 # - Quote country codes YAML reads as booleans: 'NO' (Norway).
 # - Bump registry_version (YYYY.MM.DD) whenever any entry changes.
 
-registry_version: "2026.12.17"
+registry_version: "2026.12.18"
 
 entries:
   # --- Anthropic API --------------------------------------------------------
@@ -111,12 +111,16 @@ entries:
         processing." "If your selected Region does not support regional
         processing, as identified below, OpenAI may also process and temporarily
         store Customer Content outside of the Region to deliver the services."
-        The page doesn't say where processing happens. TODO: verify that
-        gpt-6-luna can be called on gb.api.openai.com: the page names no models
-        for this domain.
+        Endpoint table: /v1/chat/completions and /v1/responses list storage
+        regions "All listed regions" and processing regions "United States,
+        Europe (EEA + Switzerland), United Arab Emirates, Australia, India,
+        Japan" (no United Kingdom), with gpt-6-luna among the supported models.
+        The only model-specific limit noted ("GPT-6.1 Sol and GPT-6.1 Terra
+        support only US and EU data residency") doesn't cover gpt-6-luna. The
+        page doesn't say where UK-region requests are processed.
       sources:
         - https://developers.openai.com/api/docs/guides/data-residency
-      last_checked: 2026-12-17
+      last_checked: 2026-12-18
 
   - id: openai-gpt-6-luna-us
     provider: openai
