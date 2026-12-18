@@ -13,7 +13,7 @@
 # - Bump registry_version (YYYY.MM.DD, then .1, .2 for more changes that day)
 #   whenever any entry or reported_locations mapping changes.
 
-registry_version: "2026.12.18.1"
+registry_version: "2026.12.18.2"
 
 entries:
   # --- Anthropic API --------------------------------------------------------
@@ -34,7 +34,7 @@ entries:
         geography for optimal performance and availability."
       sources:
         - https://platform.claude.com/docs/en/manage-claude/data-residency
-      last_checked: 2026-12-17
+      last_checked: 2026-12-18
 
   - id: anthropic-claude-sonnet-5-5-us
     provider: anthropic
@@ -51,7 +51,7 @@ entries:
         claude-sonnet-5-5 is listed among the models that support inference_geo.
       sources:
         - https://platform.claude.com/docs/en/manage-claude/data-residency
-      last_checked: 2026-12-17
+      last_checked: 2026-12-18
 
   - id: anthropic-claude-haiku-5-5-us
     provider: anthropic
@@ -68,7 +68,7 @@ entries:
         claude-haiku-5-5 is listed among the models that support inference_geo.
       sources:
         - https://platform.claude.com/docs/en/manage-claude/data-residency
-      last_checked: 2026-12-17
+      last_checked: 2026-12-18
 
   # --- OpenAI API -----------------------------------------------------------
   # Data residency needs an eligible organization and an API key from a project

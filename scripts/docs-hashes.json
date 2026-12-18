@@ -40,8 +40,8 @@
     "sha256": "a78885d1c4c873e3aa4cc715ed1548fe1087f23ccf4c900e78270612e1c2e71b"
   },
   "https://platform.claude.com/docs/en/manage-claude/data-residency": {
-    "chars": 12684,
-    "recorded": "2026-12-17",
-    "sha256": "134d50a7467e504a0048fe2c2f9a2c1444b74860055af9315df112bc8c7bb083"
+    "chars": 12861,
+    "recorded": "2026-12-18",
+    "sha256": "d5ecd9248df7a13cb9555fd66725eeb9f760af3466345cefabf3b60424f51e16"
   }
 }
