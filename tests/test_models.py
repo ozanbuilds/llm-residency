@@ -14,6 +14,7 @@ from llm_residency import (
     Registry,
     RegistryEntry,
     RejectionReason,
+    ReportedCheck,
     ReportedLocation,
     SelectionResult,
 )
@@ -287,3 +288,18 @@ def test_selection_result_defaults_to_no_rejections() -> None:
         inference=inference_data(),
     )
     assert result.rejected == []
+
+
+def test_reported_check_has_a_reason_exactly_when_not_allowed() -> None:
+    base = {
+        "provider": "bedrock",
+        "reported": "eu-west-2",
+        "detail": "x",
+        "complete": False,
+        "sources": ["https://example.com/docs"],
+        "last_checked": "2026-12-18",
+    }
+    with pytest.raises(ValidationError, match="reason exactly when"):
+        ReportedCheck.model_validate({**base, "allowed": True, "reason": "stale"})
+    with pytest.raises(ValidationError, match="reason exactly when"):
+        ReportedCheck.model_validate({**base, "allowed": False})

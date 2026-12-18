@@ -14,7 +14,9 @@ from llm_residency.models import (
     RegistryEntry,
     Rejection,
     RejectionReason,
+    ReportedCheck,
     SelectionResult,
+    _Location,
 )
 from llm_residency.registry import load_registry
 
@@ -117,6 +119,121 @@ def select(
     )
 
 
+def check_reported(
+    policy: Policy,
+    provider: str,
+    reported: str | None,
+    *,
+    registry: Registry | None = None,
+    today: date | None = None,
+) -> ReportedCheck:
+    """Check a location a provider reported after a call against ``policy``.
+
+    This detects, it doesn't prevent: by the time a provider reports where
+    inference ran, it has already happened. Use the result to log, alert or
+    audit. The meaning of each reported value comes from the registry, under
+    the same source rules as its entries.
+
+    Args:
+        policy: Where inference must happen.
+        provider: A provider whose docs define a reported location: currently
+            ``"anthropic"`` (``usage.inference_geo`` in the response) and
+            ``"bedrock"`` (``inferenceRegion`` in the CloudTrail event).
+        reported: The value the provider reported, exactly as given, or
+            ``None`` if the response or event had none.
+        registry: The registry to use. Defaults to the bundled one.
+        today: The date used to judge staleness. Defaults to today.
+
+    Returns:
+        A ``ReportedCheck``. ``allowed`` is ``True`` only if the value is
+        documented, means a place inside the policy, and the docs behind it
+        aren't stale. A missing or undocumented value is ``unknown``. If
+        ``complete`` is ``False``, the provider documents the value as one
+        location among possibly several, so ``allowed`` means "no violation
+        reported", not "the whole request stayed inside".
+
+    Raises:
+        ValueError: The registry defines no reported location for ``provider``.
+    """
+    if registry is None:
+        registry = _bundled_registry()
+    if today is None:
+        today = date.today()
+
+    mapping = next(
+        (m for m in registry.reported_locations if m.provider == provider), None
+    )
+    if mapping is None:
+        known = sorted(m.provider for m in registry.reported_locations)
+        raise ValueError(
+            f"{provider!r} has no documented reported location in registry "
+            f"{registry.registry_version}. Providers with one: {known}"
+        )
+
+    def result(
+        reason: RejectionReason | None, detail: str, countries: Sequence[str] = ()
+    ) -> ReportedCheck:
+        return ReportedCheck(
+            provider=mapping.provider,
+            reported=reported,
+            allowed=reason is None,
+            reason=reason,
+            detail=detail,
+            countries=list(countries),
+            complete=mapping.complete,
+            sources=list(mapping.sources),
+            last_checked=mapping.last_checked,
+        )
+
+    if reported is None:
+        return result(RejectionReason.UNKNOWN, f"{provider} reported no location")
+    value = next((v for v in mapping.values if v.value == reported), None)
+    if value is None:
+        return result(
+            RejectionReason.UNKNOWN,
+            f"{provider} reported {reported!r}, which its docs don't define",
+        )
+
+    said = f"{provider} reported {reported!r}"
+    if value.label and value.label != reported:
+        said += f" ({value.label})"
+    country = policy.inference_in
+    verdict, outside = _judge(value, country)
+    if verdict == "outside":
+        return result(
+            RejectionReason.OUTSIDE_POLICY,
+            f"{said}: inference ran outside {country}: {', '.join(outside)}",
+            value.countries,
+        )
+    if verdict == "geography":
+        return result(
+            RejectionReason.OUTSIDE_POLICY,
+            f"{said}: inference ran in a multi-country area",
+        )
+    if verdict == "global":
+        return result(
+            RejectionReason.OUTSIDE_POLICY,
+            f"{said}: inference may have run in any geography",
+        )
+    if verdict == "unknown":
+        return result(
+            RejectionReason.UNKNOWN, f"{said}: its docs don't say where that is"
+        )
+
+    age = (today - mapping.last_checked).days
+    if age > policy.max_age_days:
+        return result(
+            RejectionReason.STALE,
+            f"{said}, but the docs defining its values were last checked "
+            f"{mapping.last_checked.isoformat()}, {age} days ago (limit {policy.max_age_days})",
+            value.countries,
+        )
+    detail = f"{said}: inference ran in {', '.join(value.countries)}"
+    if not mapping.complete:
+        detail += f" ({provider}'s report may not name every location involved)"
+    return result(None, detail, value.countries)
+
+
 @cache
 def _bundled_registry() -> Registry:
     return load_registry()
@@ -151,6 +268,22 @@ def _candidates(
     ]
 
 
+def _judge(location: _Location, country: str) -> tuple[str, list[str]]:
+    """How a described location relates to a one-country policy.
+
+    Returns ``("inside", [])``, ``("outside", <countries outside>)``,
+    ``("geography", [])``, ``("global", [])`` or ``("unknown", [])``. This is
+    the one place the matching rule lives: a location satisfies the policy only
+    if every country it names is the policy's country. A list that includes the
+    policy's country among others (an EU-wide profile that includes GB) is
+    still outside, and so are named areas and "global".
+    """
+    if location.scope == "countries":
+        outside = sorted(set(location.countries) - {country})
+        return ("outside", outside) if outside else ("inside", [])
+    return (location.scope, [])
+
+
 def _check_entry(entry: RegistryEntry, policy: Policy, today: date) -> Rejection | None:
     """Return why ``entry`` fails ``policy``, or ``None`` if the entry is allowed.
 
@@ -161,29 +294,26 @@ def _check_entry(entry: RegistryEntry, policy: Policy, today: date) -> Rejection
     inference = entry.inference
     country = policy.inference_in
 
-    if inference.scope == "countries":
-        # Allowed only if the docs name this one country and nothing else. An
-        # EU-wide profile that includes GB is still rejected for a GB policy.
-        outside = sorted(set(inference.countries) - {country})
-        if outside:
-            return _reject(
-                entry,
-                RejectionReason.OUTSIDE_POLICY,
-                f"docs say inference may run outside {country}: {', '.join(outside)}",
-            )
-    elif inference.scope == "geography":
+    verdict, outside = _judge(inference, country)
+    if verdict == "outside":
+        return _reject(
+            entry,
+            RejectionReason.OUTSIDE_POLICY,
+            f"docs say inference may run outside {country}: {', '.join(outside)}",
+        )
+    if verdict == "geography":
         return _reject(
             entry,
             RejectionReason.OUTSIDE_POLICY,
             f"docs describe a multi-country area: {inference.label}",
         )
-    elif inference.scope == "global":
+    if verdict == "global":
         return _reject(
             entry,
             RejectionReason.OUTSIDE_POLICY,
             "docs say inference may run in any geography",
         )
-    else:  # "unknown"
+    if verdict == "unknown":
         return _reject(
             entry,
             RejectionReason.UNKNOWN,

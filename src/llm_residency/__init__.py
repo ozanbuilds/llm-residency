@@ -11,12 +11,13 @@ from llm_residency.models import (
     RegistryEntry,
     Rejection,
     RejectionReason,
+    ReportedCheck,
     ReportedLocation,
     ReportedValue,
     SelectionResult,
 )
 from llm_residency.registry import load_registry
-from llm_residency.selection import NoAllowedModel, select
+from llm_residency.selection import NoAllowedModel, check_reported, select
 
 __all__ = [
     "Inference",
@@ -26,9 +27,11 @@ __all__ = [
     "RegistryEntry",
     "Rejection",
     "RejectionReason",
+    "ReportedCheck",
     "ReportedLocation",
     "ReportedValue",
     "SelectionResult",
+    "check_reported",
     "load_registry",
     "select",
 ]

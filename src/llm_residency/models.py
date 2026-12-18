@@ -322,3 +322,43 @@ class SelectionResult(_Model):
     params: dict[str, str]
     inference: Inference
     rejected: list[Rejection] = []
+
+
+class ReportedCheck(_Model):
+    """Whether a location a provider reported after a call satisfies a policy.
+
+    Returned by ``check_reported()``. By the time a provider reports where
+    inference ran, it has already happened: this detects, it doesn't prevent.
+
+    Attributes:
+        provider: The provider that reported the location.
+        reported: The value it reported, or ``None`` if there was none.
+        allowed: ``True`` if the reported value is documented, means a place
+            inside the policy, and the docs behind it aren't stale.
+        reason: Why not, when ``allowed`` is ``False``.
+        detail: A sentence for logs and alerts.
+        countries: The countries the reported value means. Empty when the
+            value is unknown or means "anywhere".
+        complete: Whether the provider documents the value as the full record
+            of where inference ran. When ``False``, ``allowed`` means no
+            location outside the policy was reported, not that every part of
+            the request stayed inside it.
+        sources: The docs pages that define the reported values.
+        last_checked: When those pages were last read.
+    """
+
+    provider: Provider
+    reported: str | None
+    allowed: bool
+    reason: RejectionReason | None = None
+    detail: str
+    countries: list[str] = []
+    complete: bool
+    sources: list[HttpsUrl]
+    last_checked: date
+
+    @model_validator(mode="after")
+    def _check_reason(self) -> Self:
+        if self.allowed != (self.reason is None):
+            raise ValueError("a check has a reason exactly when it isn't allowed")
+        return self
