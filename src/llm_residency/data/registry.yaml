@@ -17,7 +17,7 @@
 #   whenever any entry or reported_locations mapping changes.
 
 schema_version: 2
-registry_version: "2026.12.18.4"
+registry_version: "2026.12.18.5"
 
 entries:
   # --- Anthropic API --------------------------------------------------------
@@ -306,7 +306,7 @@ entries:
       sources:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html
-      last_checked: 2026-12-17
+      last_checked: 2026-12-18
     storage:
       - scope: unknown
         label: eu-west-2 (London)
@@ -353,7 +353,7 @@ entries:
       sources:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
-      last_checked: 2026-12-17
+      last_checked: 2026-12-18
     storage:
       - scope: unknown
         evidence: >-
@@ -388,7 +388,7 @@ entries:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
-      last_checked: 2026-12-17
+      last_checked: 2026-12-18
     storage:
       - scope: unknown
         evidence: >-
@@ -422,7 +422,7 @@ entries:
       sources:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html
-      last_checked: 2026-12-17
+      last_checked: 2026-12-18
     storage:
       - scope: unknown
         label: eu-west-2 (London)
