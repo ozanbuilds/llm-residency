@@ -4,7 +4,7 @@
 
 Some apps must keep data in one country: a UK app's data may have to stay in the UK. You pick an LLM deployment that meets that rule, but providers change things. A model moves to a multi-region profile, a default switches to "global", an endpoint moves. Your app keeps working, and inference quietly happens somewhere else.
 
-llm-residency checks LLM deployments against a residency policy, using what providers publish in their documentation. It tells your app exactly which deployment to call, or fails loudly, in code and in CI.
+llm-residency checks LLM deployments against a residency policy: where inference runs, and where data is kept at rest. It uses what providers publish in their documentation, and tells your app exactly which deployment to call, or fails loudly, in code and in CI.
 
 > **Not legal advice.** llm-residency reports what provider documentation says. It doesn't guarantee compliance with any law or contract.
 
@@ -62,7 +62,9 @@ Choose how to pin:
 - `--entry <id>`: your app is configured with one deployment's settings. This passes only if that exact deployment still qualifies.
 - `--model <name>`, repeatable in your `prefer` order: your app calls `select()` at runtime. This passes if `select()` would find a deployment.
 
-Exit codes: `0` allowed, `1` not allowed, `2` the check couldn't run. To set it up, copy the [example workflow](https://github.com/ozanbuilds/llm-residency/blob/main/examples/github-actions/llm-residency.yml) and [example policy](https://github.com/ozanbuilds/llm-residency/blob/main/examples/policy.yaml) into your repo.
+Exit codes: `0` allowed, `1` not allowed, `2` the check couldn't run.
+
+The policy file takes the same fields as `Policy`: `inference_in`, `storage_in`, `account_settings` and `max_age_days`. To set it up, copy the [example workflow](https://github.com/ozanbuilds/llm-residency/blob/main/examples/github-actions/llm-residency.yml) and [example policy](https://github.com/ozanbuilds/llm-residency/blob/main/examples/policy.yaml) into your repo.
 
 ## After the call: check where it ran
 
