@@ -1,6 +1,6 @@
 [project]
 name = "llm-residency"
-version = "0.2.0"
+version = "0.3.0"
 description = "Know where your LLM inference happens: check LLM deployments against a data residency policy."
 readme = "README.md"
 authors = [

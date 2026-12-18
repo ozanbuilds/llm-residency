@@ -33,7 +33,7 @@ else:
         print(rejection.entry_id, rejection.reason, rejection.detail)
 ```
 
-With registry version 2026.12.18.2, only Claude Sonnet 5.5 on Amazon Bedrock in London qualifies:
+With registry version 2026.12.18.3, only Claude Sonnet 5.5 on Amazon Bedrock in London qualifies:
 
 ```text
 bedrock anthropic.claude-sonnet-5-5 {'region': 'eu-west-2', 'model_id': 'anthropic.claude-sonnet-5-5'}
@@ -53,7 +53,7 @@ Your app passes `result.params` to the provider's SDK. llm-residency never calls
 
 ```console
 $ llm-residency check --policy policy.yaml --entry anthropic-claude-sonnet-5-5-global
-not allowed: anthropic-claude-sonnet-5-5-global doesn't keep inference in GB (registry 2026.12.18.2)
+not allowed: anthropic-claude-sonnet-5-5-global doesn't keep inference in GB (registry 2026.12.18.3)
   outside_policy  docs say inference may run in any geography
 ```
 
@@ -98,7 +98,7 @@ A missing or undocumented value is never treated as allowed: it comes back as `u
 
 ## Storage: where data at rest is kept
 
-*Added in 0.3.0 (not released yet).*
+*Added in 0.3.0.*
 
 Inference is where the model computes on your prompt. Storage is where your data is kept at rest: stored conversation state, files, batches, logs that hold prompts, and temporary storage during processing. Providers treat the two separately, so a deployment can pass one rule and fail the other. Add `storage_in` to a policy, on its own or next to `inference_in`:
 
