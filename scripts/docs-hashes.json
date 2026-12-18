@@ -49,6 +49,31 @@
     "recorded": "2026-12-18",
     "sha256": "a78885d1c4c873e3aa4cc715ed1548fe1087f23ccf4c900e78270612e1c2e71b"
   },
+  "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types": {
+    "chars": 15447,
+    "recorded": "2026-12-18",
+    "sha256": "46d26c0fe98cfed5d119ac249fe6e132c2b9cf004146684a88cb5c4eb96c0329"
+  },
+  "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability": {
+    "chars": 48070,
+    "recorded": "2026-12-18",
+    "sha256": "9408ce1f3bfc1bafc08c10f55e098d3b0ae8c6c0fc348b96ac83cc448d890220"
+  },
+  "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule": {
+    "chars": 15476,
+    "recorded": "2026-12-18",
+    "sha256": "940146208c5fc38e64f2ce8f7f1b019cd284357b0353ddc904693e3ca8301a52"
+  },
+  "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy": {
+    "chars": 20360,
+    "recorded": "2026-12-18",
+    "sha256": "6a47f64fbdc0c737fe3dc9e4928b4aa0135ef26151950cdd16d4075629155f8f"
+  },
+  "https://learn.microsoft.com/en-us/azure/reliability/regions-list": {
+    "chars": 11802,
+    "recorded": "2026-12-18",
+    "sha256": "9142f94e601c231fd1e8968e114e1600b8623fd3b8b4449f3805f2ab4f7969d2"
+  },
   "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention": {
     "chars": 34940,
     "recorded": "2026-12-18",

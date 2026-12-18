@@ -46,12 +46,36 @@ def test_registry_version_is_not_older_than_its_newest_check(
     assert version_date >= newest
 
 
-def test_all_three_providers_are_covered(registry: Registry) -> None:
+def test_every_provider_is_covered(registry: Registry) -> None:
     assert {entry.provider for entry in registry.entries} == {
         "anthropic",
         "openai",
         "bedrock",
+        "azure",
     }
+
+
+def test_azure_deployment_type_matches_where_inference_runs(
+    registry: Registry,
+) -> None:
+    # On Azure the deployment type (sku) decides the processing location, so an
+    # entry whose scope contradicts its sku is a data-entry mistake.
+    expected = {
+        "GlobalStandard": "global",
+        "DataZoneStandard": "geography",
+        "Standard": "countries",
+    }
+    azure = [e for e in registry.entries if e.provider == "azure"]
+    assert azure
+    for entry in azure:
+        assert entry.inference.scope == expected[entry.params["sku"]], entry.id
+    by_id = {e.id: e for e in azure}
+    # A regional deployment in London stays in the UK geography...
+    london = by_id["azure-gpt-4o-2024-11-20-standard-uksouth"]
+    assert london.inference.countries == ["GB"]
+    # ...but Azure's "Europe" geography spans two countries.
+    west_europe = by_id["azure-text-embedding-ada-002-2-standard-westeurope"]
+    assert west_europe.inference.countries == ["IE", "NL"]
 
 
 def test_the_awkward_cases_are_present(registry: Registry) -> None:
@@ -158,3 +182,15 @@ def test_bedrock_london_stores_nothing_only_with_retention_mode_none(
             ("bedrock-data-retention-none",): ("none", []),
         }
     assert [s.id for s in registry.account_settings] == ["bedrock-data-retention-none"]
+
+
+def test_azure_storage_records_the_wider_of_two_conflicting_pages(
+    registry: Registry,
+) -> None:
+    # The data privacy page says the resource's geography; the region
+    # availability page says a continent-sized one. The wider claim wins.
+    for entry in registry.entries:
+        if entry.provider == "azure":
+            [claim] = entry.storage
+            assert (claim.scope, claim.requires) == ("geography", []), entry.id
+            assert len(claim.sources) == 2, entry.id

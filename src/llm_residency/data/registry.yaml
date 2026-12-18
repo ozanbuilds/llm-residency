@@ -17,7 +17,7 @@
 #   whenever any entry or reported_locations mapping changes.
 
 schema_version: 2
-registry_version: "2026.12.18.3"
+registry_version: "2026.12.18.4"
 
 entries:
   # --- Anthropic API --------------------------------------------------------
@@ -447,6 +447,194 @@ entries:
           require data retention."
         sources:
           - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+        last_checked: 2026-12-18
+
+  # --- Azure (Foundry Models sold by Azure, including Azure OpenAI) ----------
+  # Where inference runs is fixed when the deployment is created: the
+  # resource's location plus the deployment type (sku). params are the settings
+  # to create the deployment with; apps then call their own resource and
+  # deployment name, which the registry can't know. Two Microsoft pages
+  # disagree on where data at rest is kept, so storage records the wider claim.
+
+  - id: azure-gpt-4o-2024-11-20-standard-uksouth
+    provider: azure
+    model: gpt-4o
+    params:
+      location: uksouth
+      sku: Standard
+      model: gpt-4o
+      model_version: "2024-11-20"
+    inference:
+      scope: countries
+      countries: [GB]
+      label: uksouth (London)
+      evidence: >-
+        Deployment types page, Standard: "Prompts and responses are processed
+        within the customer-specified Azure geography and might be processed
+        between regions within that geography for operational purposes."
+        Regions list: UK South (London, uksouth) and UK West (Cardiff, ukwest)
+        are the geography "United Kingdom". Region availability page,
+        Standard/Regional: gpt-4o 2024-11-20 is available in uksouth. Retirement
+        schedule: gpt-4o 2024-11-20 is "Legacy" with retirement date 2027-04-14,
+        and "Already-retired Regional Standard deployments remain retired."
+      sources:
+        - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types
+        - https://learn.microsoft.com/en-us/azure/reliability/regions-list
+        - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
+        - https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule
+      last_checked: 2026-12-18
+    storage:
+      - scope: geography
+        label: Europe (per the region availability page)
+        evidence: >-
+          Two Microsoft pages disagree, so the wider claim is recorded. Data
+          privacy page: stored data "Is stored at rest in the Foundry resource in
+          the customer's Azure tenant, within the same geography as the
+          resource", "any data stored at rest, such as uploaded data, and
+          including the abuse monitoring data store created for Global and
+          DataZone deployments, is stored in the customer-designated geography",
+          and abuse monitoring stores prompts and generated content "in the Azure
+          geography where the customer's Foundry resource is deployed". Region
+          availability page: "For all deployment types, data stored at rest
+          remains in the designated Azure geography (Americas, Europe, Asia
+          Pacific, and Middle East and Africa)."
+        sources:
+          - https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy
+          - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
+        last_checked: 2026-12-18
+
+  - id: azure-gpt-6-luna-2026-09-22-globalstandard-uksouth
+    provider: azure
+    model: gpt-6-luna
+    params:
+      location: uksouth
+      sku: GlobalStandard
+      model: gpt-6-luna
+      model_version: "2026-09-22"
+    inference:
+      scope: global
+      evidence: >-
+        Deployment types page: "Global types: May be processed in any Azure
+        region". Data privacy page: for any deployment type labeled 'Global',
+        "prompts and responses may be processed in any geography where the
+        relevant model sold by Azure is deployed". Region availability page,
+        Global Standard: gpt-6-luna 2026-09-22 is available in uksouth. The
+        Standard/Regional tables list no gpt-6-luna deployment.
+      sources:
+        - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types
+        - https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy
+        - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
+      last_checked: 2026-12-18
+    storage:
+      - scope: geography
+        label: Europe (per the region availability page)
+        evidence: >-
+          Two Microsoft pages disagree, so the wider claim is recorded. Data
+          privacy page: stored data "Is stored at rest in the Foundry resource in
+          the customer's Azure tenant, within the same geography as the
+          resource", "any data stored at rest, such as uploaded data, and
+          including the abuse monitoring data store created for Global and
+          DataZone deployments, is stored in the customer-designated geography",
+          and abuse monitoring stores prompts and generated content "in the Azure
+          geography where the customer's Foundry resource is deployed". Region
+          availability page: "For all deployment types, data stored at rest
+          remains in the designated Azure geography (Americas, Europe, Asia
+          Pacific, and Middle East and Africa)."
+        sources:
+          - https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy
+          - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
+        last_checked: 2026-12-18
+
+  - id: azure-gpt-6-luna-2026-09-22-datazonestandard-swedencentral
+    provider: azure
+    model: gpt-6-luna
+    params:
+      location: swedencentral
+      sku: DataZoneStandard
+      model: gpt-6-luna
+      model_version: "2026-09-22"
+    inference:
+      scope: geography
+      label: EU Data Zone (Azure EU Data Boundary)
+      evidence: >-
+        Deployment types page: "Data Zone types: The service processes data only
+        within the Microsoft-specified data zone (US, EU, or Asia Pacific
+        (APAC))." "The EU Data Zone follows the Azure EU Data Boundary, which can
+        include European Free Trade Association (EFTA) countries and regions
+        such as Norway and Switzerland in addition to EU member states."
+        "Microsoft can add regions to either data zone without prior notice to
+        improve capacity and availability." Region availability page, Data Zone
+        Standard (Europe): gpt-6-luna 2026-09-22 is available in swedencentral;
+        the same table lists norwayeast and switzerlandnorth.
+      sources:
+        - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types
+        - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
+      last_checked: 2026-12-18
+    storage:
+      - scope: geography
+        label: Europe (per the region availability page)
+        evidence: >-
+          Two Microsoft pages disagree, so the wider claim is recorded. Data
+          privacy page: stored data "Is stored at rest in the Foundry resource in
+          the customer's Azure tenant, within the same geography as the
+          resource", "any data stored at rest, such as uploaded data, and
+          including the abuse monitoring data store created for Global and
+          DataZone deployments, is stored in the customer-designated geography",
+          and abuse monitoring stores prompts and generated content "in the Azure
+          geography where the customer's Foundry resource is deployed". Region
+          availability page: "For all deployment types, data stored at rest
+          remains in the designated Azure geography (Americas, Europe, Asia
+          Pacific, and Middle East and Africa)."
+        sources:
+          - https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy
+          - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
+        last_checked: 2026-12-18
+
+  - id: azure-text-embedding-ada-002-2-standard-westeurope
+    provider: azure
+    model: text-embedding-ada-002
+    params:
+      location: westeurope
+      sku: Standard
+      model: text-embedding-ada-002
+      model_version: "2"
+    inference:
+      scope: countries
+      countries: [IE, NL]
+      label: Azure geography Europe
+      evidence: >-
+        Deployment types page, Standard: "Prompts and responses are processed
+        within the customer-specified Azure geography and might be processed
+        between regions within that geography for operational purposes."
+        Regions list: West Europe (Netherlands, westeurope) and North Europe
+        (Ireland, northeurope) are the geography "Europe". Region availability
+        page, Standard/Regional: text-embedding-ada-002 version 2 is available
+        in westeurope; that page says "Azure OpenAI processes prompts and
+        responses in the region associated with your deployment", so the
+        geography is the wider claim.
+      sources:
+        - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types
+        - https://learn.microsoft.com/en-us/azure/reliability/regions-list
+        - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
+      last_checked: 2026-12-18
+    storage:
+      - scope: geography
+        label: Europe (per the region availability page)
+        evidence: >-
+          Two Microsoft pages disagree, so the wider claim is recorded. Data
+          privacy page: stored data "Is stored at rest in the Foundry resource in
+          the customer's Azure tenant, within the same geography as the
+          resource", "any data stored at rest, such as uploaded data, and
+          including the abuse monitoring data store created for Global and
+          DataZone deployments, is stored in the customer-designated geography",
+          and abuse monitoring stores prompts and generated content "in the Azure
+          geography where the customer's Foundry resource is deployed". Region
+          availability page: "For all deployment types, data stored at rest
+          remains in the designated Azure geography (Americas, Europe, Asia
+          Pacific, and Middle East and Africa)."
+        sources:
+          - https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy
+          - https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability
         last_checked: 2026-12-18
 
 # Locations providers report after a call, and what each value means.
