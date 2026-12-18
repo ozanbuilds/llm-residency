@@ -4,10 +4,20 @@
     "recorded": "2026-12-17",
     "sha256": "65c3129592b388916b7612c00920232d52886e56a96ffccf2db79566cb4a141b"
   },
+  "https://developers.openai.com/api/docs/guides/your-data": {
+    "chars": 16423,
+    "recorded": "2026-12-18",
+    "sha256": "f7d2d667aebff6f5ff5b16d3a490dcd1de20e66eff3702b79014ae6cd04ab09c"
+  },
   "https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html": {
     "chars": 3765,
     "recorded": "2026-12-17",
     "sha256": "161b4ed63ade9f61050d9a869c37e8ec8b5c41f41cfb16555b741c6f04208b1c"
+  },
+  "https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html": {
+    "chars": 26331,
+    "recorded": "2026-12-18",
+    "sha256": "31e0b4642adbc1ab3f3aecab3f25ed49ab115d7bd98363ef6662d3e92c550ca9"
   },
   "https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html": {
     "chars": 7791,
@@ -38,6 +48,11 @@
     "chars": 8456,
     "recorded": "2026-12-18",
     "sha256": "a78885d1c4c873e3aa4cc715ed1548fe1087f23ccf4c900e78270612e1c2e71b"
+  },
+  "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention": {
+    "chars": 34940,
+    "recorded": "2026-12-18",
+    "sha256": "ea8076d92cd6e34fd17f738f3090a26151894a8d8db111a5c5b8191fc87b7762"
   },
   "https://platform.claude.com/docs/en/manage-claude/data-residency": {
     "chars": 12861,

@@ -9,11 +9,15 @@
 #   countries lists every ISO 3166-1 alpha-2 country inference may run in.
 # - If a page can't be read, use scope: unknown and start evidence with
 #   "TODO: verify".
+# - storage: where data at rest is kept (see models.Storage). scope can also be
+#   none (nothing kept at rest). A claim with requires counts only when a policy
+#   declares those account_settings, defined at the end of this file.
 # - Quote country codes YAML reads as booleans: 'NO' (Norway).
 # - Bump registry_version (YYYY.MM.DD, then .1, .2 for more changes that day)
 #   whenever any entry or reported_locations mapping changes.
 
-registry_version: "2026.12.18.2"
+schema_version: 2
+registry_version: "2026.12.18.3"
 
 entries:
   # --- Anthropic API --------------------------------------------------------
@@ -35,6 +39,23 @@ entries:
       sources:
         - https://platform.claude.com/docs/en/manage-claude/data-residency
       last_checked: 2026-12-18
+    storage:
+      - scope: countries
+        countries: [US]
+        label: workspace geo us
+        evidence: >-
+          "Workspace geo: Controls where data is stored at rest and where
+          endpoint processing (such as image transcoding and code execution)
+          occurs." "Currently, "us" is the only available workspace geo."
+          Retention page: "Conversation content (your prompts and Claude's
+          outputs) is not retained by default; the exception is Covered Models,
+          which require 30-day retention." The Covered Models are Claude Fable 5.x
+          and Mythos 5.x, not Sonnet 5.5. Whatever is kept at rest is kept in
+          the US.
+        sources:
+          - https://platform.claude.com/docs/en/manage-claude/data-residency
+          - https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
+        last_checked: 2026-12-18
 
   - id: anthropic-claude-sonnet-5-5-us
     provider: anthropic
@@ -52,6 +73,23 @@ entries:
       sources:
         - https://platform.claude.com/docs/en/manage-claude/data-residency
       last_checked: 2026-12-18
+    storage:
+      - scope: countries
+        countries: [US]
+        label: workspace geo us
+        evidence: >-
+          "Workspace geo: Controls where data is stored at rest and where
+          endpoint processing (such as image transcoding and code execution)
+          occurs." "Currently, "us" is the only available workspace geo."
+          Retention page: "Conversation content (your prompts and Claude's
+          outputs) is not retained by default; the exception is Covered Models,
+          which require 30-day retention." The Covered Models are Claude Fable 5.x
+          and Mythos 5.x, not Sonnet 5.5. Whatever is kept at rest is kept in
+          the US.
+        sources:
+          - https://platform.claude.com/docs/en/manage-claude/data-residency
+          - https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
+        last_checked: 2026-12-18
 
   - id: anthropic-claude-haiku-5-5-us
     provider: anthropic
@@ -69,6 +107,23 @@ entries:
       sources:
         - https://platform.claude.com/docs/en/manage-claude/data-residency
       last_checked: 2026-12-18
+    storage:
+      - scope: countries
+        countries: [US]
+        label: workspace geo us
+        evidence: >-
+          "Workspace geo: Controls where data is stored at rest and where
+          endpoint processing (such as image transcoding and code execution)
+          occurs." "Currently, "us" is the only available workspace geo."
+          Retention page: "Conversation content (your prompts and Claude's
+          outputs) is not retained by default; the exception is Covered Models,
+          which require 30-day retention." The Covered Models are Claude Fable 5.x
+          and Mythos 5.x, not Haiku 5.5. Whatever is kept at rest is kept in
+          the US.
+        sources:
+          - https://platform.claude.com/docs/en/manage-claude/data-residency
+          - https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
+        last_checked: 2026-12-18
 
   # --- OpenAI API -----------------------------------------------------------
   # Data residency needs an eligible organization and an API key from a project
@@ -95,6 +150,21 @@ entries:
       sources:
         - https://developers.openai.com/api/docs/guides/data-residency
       last_checked: 2026-12-17
+    storage:
+      - scope: unknown
+        label: Europe (EEA + Switzerland)
+        evidence: >-
+          "Storage: For supported endpoints, models, and snapshots, your Customer
+          Content (as defined in your services agreement) is stored at rest in
+          the selected region when the endpoint requires persistence, such as
+          /v1/batches." But "By default, abuse monitoring logs are generated for
+          all API feature usage and retained for up to 30 days", and they "may
+          contain certain customer content, such as prompts and responses"; the
+          pages don't say where those logs are kept for a regional project.
+        sources:
+          - https://developers.openai.com/api/docs/guides/data-residency
+          - https://developers.openai.com/api/docs/guides/your-data
+        last_checked: 2026-12-18
 
   - id: openai-gpt-6-luna-gb
     provider: openai
@@ -122,6 +192,25 @@ entries:
       sources:
         - https://developers.openai.com/api/docs/guides/data-residency
       last_checked: 2026-12-18
+    storage:
+      - scope: unknown
+        label: United Kingdom
+        evidence: >-
+          "Storage: For supported endpoints, models, and snapshots, your Customer
+          Content (as defined in your services agreement) is stored at rest in
+          the selected region when the endpoint requires persistence, such as
+          /v1/batches." But "By default, abuse monitoring logs are generated for
+          all API feature usage and retained for up to 30 days", and they "may
+          contain certain customer content, such as prompts and responses"; the
+          pages don't say where those logs are kept for a regional project.
+          This region has no regional processing: "If your selected Region does
+          not support regional processing, as identified below, OpenAI may also
+          process and temporarily store Customer Content outside of the Region
+          to deliver the services."
+        sources:
+          - https://developers.openai.com/api/docs/guides/data-residency
+          - https://developers.openai.com/api/docs/guides/your-data
+        last_checked: 2026-12-18
 
   - id: openai-gpt-6-luna-us
     provider: openai
@@ -141,6 +230,21 @@ entries:
       sources:
         - https://developers.openai.com/api/docs/guides/data-residency
       last_checked: 2026-12-17
+    storage:
+      - scope: unknown
+        label: United States
+        evidence: >-
+          "Storage: For supported endpoints, models, and snapshots, your Customer
+          Content (as defined in your services agreement) is stored at rest in
+          the selected region when the endpoint requires persistence, such as
+          /v1/batches." But "By default, abuse monitoring logs are generated for
+          all API feature usage and retained for up to 30 days", and they "may
+          contain certain customer content, such as prompts and responses"; the
+          pages don't say where those logs are kept for a regional project.
+        sources:
+          - https://developers.openai.com/api/docs/guides/data-residency
+          - https://developers.openai.com/api/docs/guides/your-data
+        last_checked: 2026-12-18
 
   - id: openai-gpt-6-luna-au
     provider: openai
@@ -161,6 +265,21 @@ entries:
       sources:
         - https://developers.openai.com/api/docs/guides/data-residency
       last_checked: 2026-12-17
+    storage:
+      - scope: unknown
+        label: Australia
+        evidence: >-
+          "Storage: For supported endpoints, models, and snapshots, your Customer
+          Content (as defined in your services agreement) is stored at rest in
+          the selected region when the endpoint requires persistence, such as
+          /v1/batches." But "By default, abuse monitoring logs are generated for
+          all API feature usage and retained for up to 30 days", and they "may
+          contain certain customer content, such as prompts and responses"; the
+          pages don't say where those logs are kept for a regional project.
+        sources:
+          - https://developers.openai.com/api/docs/guides/data-residency
+          - https://developers.openai.com/api/docs/guides/your-data
+        last_checked: 2026-12-18
 
   # --- Amazon Bedrock -------------------------------------------------------
   # params.region is the Region the app calls (the "source Region"). For
@@ -188,6 +307,31 @@ entries:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html
       last_checked: 2026-12-17
+    storage:
+      - scope: unknown
+        label: eu-west-2 (London)
+        evidence: >-
+          Data retention is a mode set per account or project. Under the
+          default: "Default means the data retention policy of the model
+          applies. Actual retention depends on the model." "AWS may retain your
+          inputs and outputs for abuse detection." The pages don't say in which
+          Region or country retained inputs and outputs are kept.
+        sources:
+          - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+        last_checked: 2026-12-18
+      - scope: none
+        requires: [bedrock-data-retention-none]
+        evidence: >-
+          Mode none: "Zero data retention. Amazon Bedrock doesn't write your
+          inputs or outputs to durable storage or share them with the model
+          provider, except as the AWS Service Terms describe for content that
+          automated systems flag as potential child sexual abuse material
+          (CSAM)." "A model that requires retention is unavailable under this
+          mode", and "Claude models released before Claude Fable 5 don't
+          require data retention."
+        sources:
+          - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+        last_checked: 2026-12-18
 
   - id: bedrock-claude-haiku-5-5-eu-profile-from-eu-west-2
     provider: bedrock
@@ -210,6 +354,20 @@ entries:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
       last_checked: 2026-12-17
+    storage:
+      - scope: unknown
+        evidence: >-
+          Data retention is a mode set per account or project. Under the
+          default: "Default means the data retention policy of the model
+          applies. Actual retention depends on the model." "AWS may retain your
+          inputs and outputs for abuse detection." The pages don't say in which
+          Region or country retained inputs and outputs are kept.
+          The mode "applies only in the Region where you set it", and the pages
+          don't say which Region's setting governs a cross-Region request, so no
+          claim here depends on it.
+        sources:
+          - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+        last_checked: 2026-12-18
 
   - id: bedrock-claude-haiku-5-5-global-from-eu-west-2
     provider: bedrock
@@ -231,6 +389,20 @@ entries:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
       last_checked: 2026-12-17
+    storage:
+      - scope: unknown
+        evidence: >-
+          Data retention is a mode set per account or project. Under the
+          default: "Default means the data retention policy of the model
+          applies. Actual retention depends on the model." "AWS may retain your
+          inputs and outputs for abuse detection." The pages don't say in which
+          Region or country retained inputs and outputs are kept.
+          The mode "applies only in the Region where you set it", and the pages
+          don't say which Region's setting governs a cross-Region request, so no
+          claim here depends on it.
+        sources:
+          - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+        last_checked: 2026-12-18
 
   - id: bedrock-claude-sonnet-5-5-eu-west-2
     provider: bedrock
@@ -251,6 +423,31 @@ entries:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html
       last_checked: 2026-12-17
+    storage:
+      - scope: unknown
+        label: eu-west-2 (London)
+        evidence: >-
+          Data retention is a mode set per account or project. Under the
+          default: "Default means the data retention policy of the model
+          applies. Actual retention depends on the model." "AWS may retain your
+          inputs and outputs for abuse detection." The pages don't say in which
+          Region or country retained inputs and outputs are kept.
+        sources:
+          - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+        last_checked: 2026-12-18
+      - scope: none
+        requires: [bedrock-data-retention-none]
+        evidence: >-
+          Mode none: "Zero data retention. Amazon Bedrock doesn't write your
+          inputs or outputs to durable storage or share them with the model
+          provider, except as the AWS Service Terms describe for content that
+          automated systems flag as potential child sexual abuse material
+          (CSAM)." "A model that requires retention is unavailable under this
+          mode", and "Claude models released before Claude Fable 5 don't
+          require data retention."
+        sources:
+          - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
+        last_checked: 2026-12-18
 
 # Locations providers report after a call, and what each value means.
 # check_reported() uses these. The same source rules apply as for entries,
@@ -328,4 +525,23 @@ reported_locations:
       - https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
       - https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html
       - https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html
+    last_checked: 2026-12-18
+
+# Settings on a provider account that some storage claims depend on. The
+# library can't see accounts, so a policy declares the ones it has in place.
+account_settings:
+  - id: bedrock-data-retention-none
+    provider: bedrock
+    description: >-
+      Your Amazon Bedrock data retention mode is none in the Region you call:
+      the effective mode, which is the project's setting, else the account's,
+      else the model's default.
+    evidence: >-
+      "You control data retention with a mode, not an on or off toggle." Mode
+      none: "Zero data retention. Amazon Bedrock doesn't write your inputs or
+      outputs to durable storage". "The setting applies only in the Region where
+      you set it." "effective mode = first non-inherit value of (project →
+      account → model default)".
+    sources:
+      - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
     last_checked: 2026-12-18

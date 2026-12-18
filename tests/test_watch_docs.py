@@ -147,8 +147,12 @@ def test_record_stores_hash_size_and_date_without_changing_its_input() -> None:
 
 def test_cited_pages_lists_each_url_once_with_its_entries() -> None:
     pages = cited_pages(load_registry(FIXTURE))
-    assert pages["https://example.com/docs/eu-model"] == ["openai-eu-model-eu"]
-    assert len(pages) == 11  # 9 entry pages + 2 mapping pages
+    # The entry's storage claim cites the same page as its inference claim.
+    assert pages["https://example.com/docs/eu-model"] == [
+        "openai-eu-model-eu",
+        "openai-eu-model-eu:storage",
+    ]
+    assert len(pages) == 12  # 9 entry pages + 2 mapping pages + 1 account setting page
 
 
 def test_reported_location_mappings_are_watched_like_entries() -> None:
@@ -233,9 +237,8 @@ def test_recheck_is_due_30_days_before_entries_go_stale() -> None:
     registry = load_registry(FIXTURE)
     finding = recheck_due(registry, date(2026, 6, 30))
     assert finding is not None
-    assert len(finding.entries) == len(registry.entries) + len(
-        registry.reported_locations
-    )
+    # Everything carrying evidence was checked 2026-05-01 or earlier, so all of it is due.
+    assert len(finding.entries) == len(watch_docs.evidence_items(registry))
     assert (
         "- `bedrock-uk-model-eu-west-2`: last checked 2026-05-01, stale after 2026-07-30"
         in (finding.detail)
@@ -263,3 +266,14 @@ def test_recheck_issue_has_a_stable_title_and_its_own_checklist() -> None:
 
 def test_recheck_warning_uses_the_library_default_age_limit() -> None:
     assert watch_docs.MAX_AGE_DAYS == 90
+
+
+def test_storage_claims_and_account_settings_are_watched() -> None:
+    pages = cited_pages(load_registry(FIXTURE))
+    assert pages["https://example.com/docs/retention"] == [
+        "account_settings:example-retention-none"
+    ]
+    assert (
+        "bedrock-uk-model-eu-west-2:storage"
+        in pages["https://example.com/docs/uk-model"]
+    )

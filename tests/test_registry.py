@@ -38,7 +38,9 @@ def test_registry_version_is_not_older_than_its_newest_check(
     # The version must be bumped whenever an entry is re-checked or changed.
     newest = max(
         [entry.inference.last_checked for entry in registry.entries]
+        + [claim.last_checked for entry in registry.entries for claim in entry.storage]
         + [mapping.last_checked for mapping in registry.reported_locations]
+        + [setting.last_checked for setting in registry.account_settings]
     )
     version_date = date(*map(int, registry.registry_version.split(".")[:3]))
     assert version_date >= newest
@@ -109,3 +111,50 @@ def test_bedrock_reports_one_region_among_possibly_several(registry: Registry) -
     for value in bedrock.values:
         assert re.fullmatch(r"[a-z]{2}(-[a-z]+)+-\d", value.value), value.value
         assert value.scope == "countries" and len(value.countries) == 1, value.value
+
+
+# --- Storage claims -------------------------------------------------------------
+
+
+def storage_by_requires(
+    entry: RegistryEntry,
+) -> dict[tuple[str, ...], tuple[str, list[str]]]:
+    return {tuple(c.requires): (c.scope, c.countries) for c in entry.storage}
+
+
+def test_bundled_registry_uses_schema_2_with_a_default_storage_claim_everywhere(
+    registry: Registry,
+) -> None:
+    assert registry.schema_version == 2
+    for entry in registry.entries:
+        assert () in storage_by_requires(entry), entry.id
+        for claim in entry.storage:
+            assert all(url.scheme == "https" for url in claim.sources), entry.id
+            assert claim.last_checked <= date.today(), entry.id
+
+
+def test_anthropic_keeps_data_at_rest_in_the_us(registry: Registry) -> None:
+    for entry in registry.entries:
+        if entry.provider == "anthropic":
+            assert storage_by_requires(entry) == {(): ("countries", ["US"])}, entry.id
+
+
+def test_openai_storage_location_is_not_fully_documented(registry: Registry) -> None:
+    for entry in registry.entries:
+        if entry.provider == "openai":
+            assert storage_by_requires(entry) == {(): ("unknown", [])}, entry.id
+
+
+def test_bedrock_london_stores_nothing_only_with_retention_mode_none(
+    registry: Registry,
+) -> None:
+    for entry_id in [
+        "bedrock-claude-haiku-5-5-eu-west-2",
+        "bedrock-claude-sonnet-5-5-eu-west-2",
+    ]:
+        entry = next(e for e in registry.entries if e.id == entry_id)
+        assert storage_by_requires(entry) == {
+            (): ("unknown", []),
+            ("bedrock-data-retention-none",): ("none", []),
+        }
+    assert [s.id for s in registry.account_settings] == ["bedrock-data-retention-none"]

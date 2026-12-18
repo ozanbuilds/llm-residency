@@ -168,8 +168,10 @@ class Finding:
 def evidence_items(registry: Registry) -> list[tuple[str, list[str], date]]:
     """Everything in the registry that carries evidence: (id, source URLs, last checked).
 
-    That's every entry, plus every reported-location mapping, whose id is
-    ``reported_locations:<provider>``.
+    That's every entry's inference claim (id: the entry id), its storage claims
+    (``<entry id>:storage``), every reported-location mapping
+    (``reported_locations:<provider>``) and every account setting
+    (``account_settings:<id>``).
     """
     items = [
         (
@@ -180,12 +182,25 @@ def evidence_items(registry: Registry) -> list[tuple[str, list[str], date]]:
         for entry in registry.entries
     ]
     items += [
+        (f"{entry.id}:storage", [str(url) for url in claim.sources], claim.last_checked)
+        for entry in registry.entries
+        for claim in entry.storage
+    ]
+    items += [
         (
             f"reported_locations:{mapping.provider}",
             [str(url) for url in mapping.sources],
             mapping.last_checked,
         )
         for mapping in registry.reported_locations
+    ]
+    items += [
+        (
+            f"account_settings:{setting.id}",
+            [str(url) for url in setting.sources],
+            setting.last_checked,
+        )
+        for setting in registry.account_settings
     ]
     return items
 
