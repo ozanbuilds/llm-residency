@@ -33,7 +33,7 @@ else:
         print(rejection.entry_id, rejection.reason, rejection.detail)
 ```
 
-With registry version 2026.12.18.5, only Claude Sonnet 5.5 on Amazon Bedrock in London qualifies:
+With registry version 2026.12.23, only Claude Sonnet 5.5 on Amazon Bedrock in London qualifies:
 
 ```text
 bedrock anthropic.claude-sonnet-5-5 {'region': 'eu-west-2', 'model_id': 'anthropic.claude-sonnet-5-5'}
@@ -55,7 +55,7 @@ Your app passes `result.params` to the provider's SDK. llm-residency never calls
 
 ```console
 $ llm-residency check --policy policy.yaml --entry anthropic-claude-sonnet-5-5-global
-not allowed: anthropic-claude-sonnet-5-5-global doesn't keep inference in GB (registry 2026.12.18.5)
+not allowed: anthropic-claude-sonnet-5-5-global doesn't keep inference in GB (registry 2026.12.23)
   outside_policy  docs say inference may run in any geography
 ```
 
@@ -130,7 +130,7 @@ storage unknown docs don't say where all data at rest is kept; passes if you dec
 bedrock-claude-sonnet-5-5-eu-west-2 none
 ```
 
-Where data is kept at rest often depends on how *your account* is set up, which the library can't see. So you declare settings you have in place in `account_settings`, and storage claims that depend on them count only then. A claim of `none` means the docs say nothing is kept at rest, which satisfies any storage rule. What the docs say today (registry 2026.12.18.5):
+Where data is kept at rest often depends on how *your account* is set up, which the library can't see. So you declare settings you have in place in `account_settings`, and storage claims that depend on them count only then. A claim of `none` means the docs say nothing is kept at rest, which satisfies any storage rule. What the docs say today (registry 2026.12.23):
 
 | Provider | Data at rest |
 |---|---|
@@ -156,7 +156,7 @@ print(result.entry_id, result.params)
 azure-gpt-4o-2024-11-20-standard-uksouth {'location': 'uksouth', 'sku': 'Standard', 'model': 'gpt-4o', 'model_version': '2024-11-20'}
 ```
 
-What Microsoft's docs say today (registry 2026.12.18.5):
+What Microsoft's docs say today (registry 2026.12.23):
 
 - **Global** deployment types "May be processed in any Azure region". This is the type new models launch with.
 - **Data Zone** types stay in a zone (US, EU or APAC), but the EU zone "can include" Norway and Switzerland, and "Microsoft can add regions to either data zone without prior notice". There's no UK zone.
