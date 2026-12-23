@@ -4,7 +4,9 @@ Pages are small HTML strings and "fetching" is a fake function, so these tests
 never touch the network or GitHub.
 """
 
+import http.client
 import json
+import urllib.request
 from datetime import date
 from pathlib import Path
 
@@ -63,6 +65,12 @@ def test_changes_inside_the_main_content_change_the_hash() -> None:
     assert fingerprint(main_text(edited)) != fingerprint(main_text(PAGE))
 
 
+def test_callouts_inside_the_main_content_are_part_of_it() -> None:
+    # platform.claude.com puts notes that limit the text around them in <aside>.
+    html = "<main><p>Pinned to the US.</p><aside>Not on Bedrock.</aside></main>"
+    assert main_text(html) == "Pinned to the US. Not on Bedrock."
+
+
 def test_aws_pages_use_the_main_col_body_div() -> None:
     html = """<body><div id="nav">Menu</div>
     <div id="main-col-body"><div class="table-contents"><p>eu-west-2 (London)</p></div>
@@ -77,6 +85,35 @@ def test_only_the_first_content_root_counts() -> None:
 
 def test_page_without_a_content_root_gives_none() -> None:
     assert main_text("<body><div>No main here</div></body>") is None
+
+
+# --- Fetching ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        http.client.RemoteDisconnected("closed without response"),
+        http.client.IncompleteRead(b"half a page"),
+        ConnectionResetError("reset by peer"),
+        TimeoutError("timed out"),
+    ],
+)
+def test_dropped_connections_are_retried_then_reported(
+    error: Exception, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Any other exception would end the whole run before it opens any issue.
+    calls = []
+
+    def drop(*args: object, **kwargs: object) -> None:
+        calls.append(args)
+        raise error
+
+    monkeypatch.setattr(urllib.request, "urlopen", drop)
+    monkeypatch.setattr(watch_docs.time, "sleep", lambda seconds: None)
+    with pytest.raises(FetchError, match=type(error).__name__):
+        watch_docs.fetch("https://example.com/docs/page")
+    assert len(calls) == 2
 
 
 # --- Comparing with stored hashes -------------------------------------------

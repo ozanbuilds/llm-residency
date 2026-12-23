@@ -16,6 +16,7 @@ the page, not proof that anything relevant changed: see CONTRIBUTING.md.
 
 import argparse
 import hashlib
+import http.client
 import json
 import re
 import subprocess
@@ -42,6 +43,8 @@ MAX_AGE_DAYS: int = Policy.model_fields["max_age_days"].default
 RECHECK_WARNING_DAYS = 30
 
 # Text inside these elements is site chrome or code, not documentation.
+# <aside> isn't here: platform.claude.com uses it for notes that limit what the
+# surrounding text says, so a change inside one has to be noticed.
 _SKIP = {
     "script",
     "style",
@@ -51,7 +54,6 @@ _SKIP = {
     "nav",
     "header",
     "footer",
-    "aside",
 }
 # Element ids that hold a page's main text on sites without a <main> element.
 _CONTENT_IDS = {"main-col-body"}  # docs.aws.amazon.com
@@ -132,7 +134,9 @@ def fetch(url: str, attempts: int = 2, timeout: float = 30) -> str:
             problem = f"HTTP {error.code} {error.reason}"
             if error.code < 500:  # 404 and friends won't fix themselves in 5 seconds
                 break
-        except (urllib.error.URLError, TimeoutError) as error:
+        except (OSError, http.client.HTTPException) as error:
+            # Not only URLError: a connection dropped while the response is being
+            # read raises RemoteDisconnected or IncompleteRead directly.
             problem = f"{type(error).__name__}: {getattr(error, 'reason', error)}"
         if attempt < attempts:
             time.sleep(5)
