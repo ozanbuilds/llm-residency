@@ -1,8 +1,8 @@
 {
   "https://developers.openai.com/api/docs/guides/data-residency": {
-    "chars": 43908,
-    "recorded": "2026-12-17",
-    "sha256": "65c3129592b388916b7612c00920232d52886e56a96ffccf2db79566cb4a141b"
+    "chars": 43873,
+    "recorded": "2026-12-23",
+    "sha256": "deefc559eb0cecf745ad4c466f146676503a38660bde48ed12eb68fbd2bd7e5c"
   },
   "https://developers.openai.com/api/docs/guides/your-data": {
     "chars": 16423,
@@ -15,9 +15,9 @@
     "sha256": "161b4ed63ade9f61050d9a869c37e8ec8b5c41f41cfb16555b741c6f04208b1c"
   },
   "https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html": {
-    "chars": 26331,
-    "recorded": "2026-12-18",
-    "sha256": "31e0b4642adbc1ab3f3aecab3f25ed49ab115d7bd98363ef6662d3e92c550ca9"
+    "chars": 26948,
+    "recorded": "2026-12-23",
+    "sha256": "0f8b6155df6828a1273c693b82263fba4e36665255656591503ca014d1357668"
   },
   "https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html": {
     "chars": 7791,
@@ -30,19 +30,19 @@
     "sha256": "4a944c06a7f07589317e2526ec805ffd9bae2a200d0321488440b66e06c8687f"
   },
   "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html": {
-    "chars": 14534,
-    "recorded": "2026-12-18",
-    "sha256": "2fa697dd782faf1a985a85d2f031a6ab6c451d9c7b71455f7e7aaa6920cef7c7"
+    "chars": 14884,
+    "recorded": "2026-12-23",
+    "sha256": "d3d34d2c924f0ebf04870e5e30aa75dfa8649aff30dbb3f5c4c03154930ee6fc"
   },
   "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html": {
-    "chars": 14401,
-    "recorded": "2026-12-18",
-    "sha256": "b643b1763a87986e44c624296512d468087d8f5aad52a1041c22d26792854678"
+    "chars": 14752,
+    "recorded": "2026-12-23",
+    "sha256": "12ac7d777a8e097ceea48130769370a081bbe7318538a4ed5261e4e45ebd1034"
   },
   "https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html": {
-    "chars": 72368,
-    "recorded": "2026-12-17",
-    "sha256": "84d1ba778dfcd81d3489edb02d00a12beb355736fdcd76662dacbecc1acf3c10"
+    "chars": 77544,
+    "recorded": "2026-12-23",
+    "sha256": "c19cf27d9cd26fa9f9c95431c9bd4410da6a7f88c336af849929849229e01669"
   },
   "https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html": {
     "chars": 8456,
@@ -55,14 +55,14 @@
     "sha256": "46d26c0fe98cfed5d119ac249fe6e132c2b9cf004146684a88cb5c4eb96c0329"
   },
   "https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability": {
-    "chars": 48070,
-    "recorded": "2026-12-18",
-    "sha256": "9408ce1f3bfc1bafc08c10f55e098d3b0ae8c6c0fc348b96ac83cc448d890220"
+    "chars": 48575,
+    "recorded": "2026-12-23",
+    "sha256": "1cc7a5f1704ddfd4e89d616d1d2a6736d96fc41e5cc43678d90ddbec7f435ed0"
   },
   "https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule": {
-    "chars": 15476,
-    "recorded": "2026-12-18",
-    "sha256": "940146208c5fc38e64f2ce8f7f1b019cd284357b0353ddc904693e3ca8301a52"
+    "chars": 16040,
+    "recorded": "2026-12-23",
+    "sha256": "c8a77dd53f8e85bd747cb0e930d4c49557f71ab6536d81fcf6b2dc0388d302a1"
   },
   "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/openai/data-privacy": {
     "chars": 20360,
@@ -75,13 +75,13 @@
     "sha256": "9142f94e601c231fd1e8968e114e1600b8623fd3b8b4449f3805f2ab4f7969d2"
   },
   "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention": {
-    "chars": 34940,
-    "recorded": "2026-12-18",
-    "sha256": "ea8076d92cd6e34fd17f738f3090a26151894a8d8db111a5c5b8191fc87b7762"
+    "chars": 39042,
+    "recorded": "2026-12-23",
+    "sha256": "9772a62574935f0f4dfdc589392f69dbd94149c1e6ce808ad43e4af02a41dfbb"
   },
   "https://platform.claude.com/docs/en/manage-claude/data-residency": {
-    "chars": 12861,
-    "recorded": "2026-12-18",
-    "sha256": "d5ecd9248df7a13cb9555fd66725eeb9f760af3466345cefabf3b60424f51e16"
+    "chars": 15772,
+    "recorded": "2026-12-23",
+    "sha256": "ee1d31ab22e3798be900f4b710c4fe74239ad33f2d46f2efc5b2ccd825085217"
   }
 }

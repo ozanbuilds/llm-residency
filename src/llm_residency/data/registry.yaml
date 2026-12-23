@@ -17,7 +17,7 @@
 #   whenever any entry or reported_locations mapping changes.
 
 schema_version: 2
-registry_version: "2026.12.18.5"
+registry_version: "2026.12.23"
 
 entries:
   # --- Anthropic API --------------------------------------------------------
@@ -38,7 +38,7 @@ entries:
         geography for optimal performance and availability."
       sources:
         - https://platform.claude.com/docs/en/manage-claude/data-residency
-      last_checked: 2026-12-18
+      last_checked: 2026-12-23
     storage:
       - scope: countries
         countries: [US]
@@ -48,14 +48,15 @@ entries:
           endpoint processing (such as image transcoding and code execution)
           occurs." "Currently, "us" is the only available workspace geo."
           Retention page: "Conversation content (your prompts and Claude's
-          outputs) is not retained by default; the exception is Covered Models,
-          which require 30-day retention." The Covered Models are Claude Fable 5.x
-          and Mythos 5.x, not Sonnet 5.5. Whatever is kept at rest is kept in
-          the US.
+          outputs) is not retained by default. The exception is Covered Models,
+          which require 30-day retention unless your organization qualifies to
+          use them with zero data retention." The Covered Models are Claude
+          Fable 5.x, Claude Mythos 5.x and Claude Opus 5.6, not Sonnet 5.5.
+          Whatever is kept at rest is kept in the US.
         sources:
           - https://platform.claude.com/docs/en/manage-claude/data-residency
           - https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
-        last_checked: 2026-12-18
+        last_checked: 2026-12-23
 
   - id: anthropic-claude-sonnet-5-5-us
     provider: anthropic
@@ -72,7 +73,7 @@ entries:
         claude-sonnet-5-5 is listed among the models that support inference_geo.
       sources:
         - https://platform.claude.com/docs/en/manage-claude/data-residency
-      last_checked: 2026-12-18
+      last_checked: 2026-12-23
     storage:
       - scope: countries
         countries: [US]
@@ -82,14 +83,15 @@ entries:
           endpoint processing (such as image transcoding and code execution)
           occurs." "Currently, "us" is the only available workspace geo."
           Retention page: "Conversation content (your prompts and Claude's
-          outputs) is not retained by default; the exception is Covered Models,
-          which require 30-day retention." The Covered Models are Claude Fable 5.x
-          and Mythos 5.x, not Sonnet 5.5. Whatever is kept at rest is kept in
-          the US.
+          outputs) is not retained by default. The exception is Covered Models,
+          which require 30-day retention unless your organization qualifies to
+          use them with zero data retention." The Covered Models are Claude
+          Fable 5.x, Claude Mythos 5.x and Claude Opus 5.6, not Sonnet 5.5.
+          Whatever is kept at rest is kept in the US.
         sources:
           - https://platform.claude.com/docs/en/manage-claude/data-residency
           - https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
-        last_checked: 2026-12-18
+        last_checked: 2026-12-23
 
   - id: anthropic-claude-haiku-5-5-us
     provider: anthropic
@@ -106,7 +108,7 @@ entries:
         claude-haiku-5-5 is listed among the models that support inference_geo.
       sources:
         - https://platform.claude.com/docs/en/manage-claude/data-residency
-      last_checked: 2026-12-18
+      last_checked: 2026-12-23
     storage:
       - scope: countries
         countries: [US]
@@ -116,14 +118,15 @@ entries:
           endpoint processing (such as image transcoding and code execution)
           occurs." "Currently, "us" is the only available workspace geo."
           Retention page: "Conversation content (your prompts and Claude's
-          outputs) is not retained by default; the exception is Covered Models,
-          which require 30-day retention." The Covered Models are Claude Fable 5.x
-          and Mythos 5.x, not Haiku 5.5. Whatever is kept at rest is kept in
-          the US.
+          outputs) is not retained by default. The exception is Covered Models,
+          which require 30-day retention unless your organization qualifies to
+          use them with zero data retention." The Covered Models are Claude
+          Fable 5.x, Claude Mythos 5.x and Claude Opus 5.6, not Haiku 5.5.
+          Whatever is kept at rest is kept in the US.
         sources:
           - https://platform.claude.com/docs/en/manage-claude/data-residency
           - https://platform.claude.com/docs/en/manage-claude/api-and-data-retention
-        last_checked: 2026-12-18
+        last_checked: 2026-12-23
 
   # --- OpenAI API -----------------------------------------------------------
   # Data residency needs an eligible organization and an API key from a project
@@ -149,7 +152,7 @@ entries:
         processing happens.
       sources:
         - https://developers.openai.com/api/docs/guides/data-residency
-      last_checked: 2026-12-17
+      last_checked: 2026-12-23
     storage:
       - scope: unknown
         label: Europe (EEA + Switzerland)
@@ -186,12 +189,12 @@ entries:
         regions "All listed regions" and processing regions "United States,
         Europe (EEA + Switzerland), United Arab Emirates, Australia, India,
         Japan" (no United Kingdom), with gpt-6-luna among the supported models.
-        The only model-specific limit noted ("GPT-6.1 Sol and GPT-6.1 Terra
-        support only US and EU data residency") doesn't cover gpt-6-luna. The
+        The model-specific limits noted (such as "GPT-6.1 Sol and GPT-6.1 Terra
+        support only US and EU data residency") don't cover gpt-6-luna. The
         page doesn't say where UK-region requests are processed.
       sources:
         - https://developers.openai.com/api/docs/guides/data-residency
-      last_checked: 2026-12-18
+      last_checked: 2026-12-23
     storage:
       - scope: unknown
         label: United Kingdom
@@ -229,7 +232,7 @@ entries:
         /v1/batches).
       sources:
         - https://developers.openai.com/api/docs/guides/data-residency
-      last_checked: 2026-12-17
+      last_checked: 2026-12-23
     storage:
       - scope: unknown
         label: United States
@@ -264,7 +267,7 @@ entries:
         processing here.
       sources:
         - https://developers.openai.com/api/docs/guides/data-residency
-      last_checked: 2026-12-17
+      last_checked: 2026-12-23
     storage:
       - scope: unknown
         label: Australia
@@ -299,14 +302,17 @@ entries:
       countries: [GB]
       label: eu-west-2 (London)
       evidence: >-
-        Model card: "In-Region inference with the bare model ID is available in
-        eu-west-2 (London) only." Model ID anthropic.claude-haiku-5-5, endpoint
+        Model card: "For this model, In-Region inference on the bedrock-runtime
+        endpoint with the bare model ID is available only in eu-west-2
+        (London)." Model ID anthropic.claude-haiku-5-5, endpoint
         https://bedrock-runtime.eu-west-2.amazonaws.com. Regional availability
         page, In-Region: "Your requests never leave the AWS Region you specify."
+        Its table marks eu-west-2 as supported In-Region on bedrock-runtime and
+        not on bedrock-mantle.
       sources:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html
-      last_checked: 2026-12-18
+      last_checked: 2026-12-23
     storage:
       - scope: unknown
         label: eu-west-2 (London)
@@ -318,7 +324,7 @@ entries:
           Region or country retained inputs and outputs are kept.
         sources:
           - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
-        last_checked: 2026-12-18
+        last_checked: 2026-12-23
       - scope: none
         requires: [bedrock-data-retention-none]
         evidence: >-
@@ -326,12 +332,14 @@ entries:
           inputs or outputs to durable storage or share them with the model
           provider, except as the AWS Service Terms describe for content that
           automated systems flag as potential child sexual abuse material
-          (CSAM)." "A model that requires retention is unavailable under this
-          mode", and "Claude models released before Claude Fable 5 don't
-          require data retention."
+          (CSAM)." "If your data retention mode for an account or project in a
+          Region is none and you invoke a model that requires retention, Amazon
+          Bedrock blocks the request and returns an error." "The
+          bedrock-runtime and bedrock-mantle endpoints keep separate settings",
+          and this deployment runs on bedrock-runtime.
         sources:
           - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
-        last_checked: 2026-12-18
+        last_checked: 2026-12-23
 
   - id: bedrock-claude-haiku-5-5-eu-profile-from-eu-west-2
     provider: bedrock
@@ -353,7 +361,7 @@ entries:
       sources:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
-      last_checked: 2026-12-18
+      last_checked: 2026-12-23
     storage:
       - scope: unknown
         evidence: >-
@@ -367,7 +375,7 @@ entries:
           claim here depends on it.
         sources:
           - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
-        last_checked: 2026-12-18
+        last_checked: 2026-12-23
 
   - id: bedrock-claude-haiku-5-5-global-from-eu-west-2
     provider: bedrock
@@ -388,7 +396,7 @@ entries:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-5-5.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/cross-region-inference.html
-      last_checked: 2026-12-18
+      last_checked: 2026-12-23
     storage:
       - scope: unknown
         evidence: >-
@@ -402,7 +410,7 @@ entries:
           claim here depends on it.
         sources:
           - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
-        last_checked: 2026-12-18
+        last_checked: 2026-12-23
 
   - id: bedrock-claude-sonnet-5-5-eu-west-2
     provider: bedrock
@@ -415,14 +423,17 @@ entries:
       countries: [GB]
       label: eu-west-2 (London)
       evidence: >-
-        Model card: "In-Region inference with the bare model ID is available in
-        eu-west-2 (London) only." Model ID anthropic.claude-sonnet-5-5, endpoint
+        Model card: "For this model, In-Region inference on the bedrock-runtime
+        endpoint with the bare model ID is available only in eu-west-2
+        (London)." Model ID anthropic.claude-sonnet-5-5, endpoint
         https://bedrock-runtime.eu-west-2.amazonaws.com. Regional availability
         page, In-Region: "Your requests never leave the AWS Region you specify."
+        Its table marks eu-west-2 as supported In-Region on bedrock-runtime and
+        not on bedrock-mantle.
       sources:
         - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-sonnet-5-5.html
         - https://docs.aws.amazon.com/bedrock/latest/userguide/models-region-compatibility.html
-      last_checked: 2026-12-18
+      last_checked: 2026-12-23
     storage:
       - scope: unknown
         label: eu-west-2 (London)
@@ -434,7 +445,7 @@ entries:
           Region or country retained inputs and outputs are kept.
         sources:
           - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
-        last_checked: 2026-12-18
+        last_checked: 2026-12-23
       - scope: none
         requires: [bedrock-data-retention-none]
         evidence: >-
@@ -442,12 +453,14 @@ entries:
           inputs or outputs to durable storage or share them with the model
           provider, except as the AWS Service Terms describe for content that
           automated systems flag as potential child sexual abuse material
-          (CSAM)." "A model that requires retention is unavailable under this
-          mode", and "Claude models released before Claude Fable 5 don't
-          require data retention."
+          (CSAM)." "If your data retention mode for an account or project in a
+          Region is none and you invoke a model that requires retention, Amazon
+          Bedrock blocks the request and returns an error." "The
+          bedrock-runtime and bedrock-mantle endpoints keep separate settings",
+          and this deployment runs on bedrock-runtime.
         sources:
           - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
-        last_checked: 2026-12-18
+        last_checked: 2026-12-23
 
   # --- Azure (Foundry Models sold by Azure, including Azure OpenAI) ----------
   # Where inference runs is fixed when the deployment is created: the
@@ -657,7 +670,7 @@ reported_locations:
       reports for a request routed globally.
     sources:
       - https://platform.claude.com/docs/en/manage-claude/data-residency
-    last_checked: 2026-12-18
+    last_checked: 2026-12-23
 
   - provider: bedrock
     field: inferenceRegion in the CloudTrail event for a model call
@@ -721,15 +734,18 @@ account_settings:
   - id: bedrock-data-retention-none
     provider: bedrock
     description: >-
-      Your Amazon Bedrock data retention mode is none in the Region you call:
-      the effective mode, which is the project's setting, else the account's,
-      else the model's default.
+      Your Amazon Bedrock data retention mode is none for the bedrock-runtime
+      endpoint in the Region you call: the effective mode, which is the
+      project's setting, else the account's, else the model's default. The
+      bedrock-mantle endpoint has its own setting, which doesn't count here.
     evidence: >-
       "You control data retention with a mode, not an on or off toggle." Mode
       none: "Zero data retention. Amazon Bedrock doesn't write your inputs or
       outputs to durable storage". "The setting applies only in the Region where
-      you set it." "effective mode = first non-inherit value of (project →
+      you set it." "The bedrock-runtime and bedrock-mantle endpoints keep
+      separate settings, so if you use both endpoints, set your mode on each."
+      "effective mode = first non-inherit value of (project →
       account → model default)".
     sources:
       - https://docs.aws.amazon.com/bedrock/latest/userguide/data-retention.html
-    last_checked: 2026-12-18
+    last_checked: 2026-12-23

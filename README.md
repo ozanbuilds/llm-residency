@@ -136,7 +136,7 @@ Where data is kept at rest often depends on how *your account* is set up, which 
 |---|---|
 | Anthropic | In the US: "workspace geo" controls where data is stored at rest, and `us` is its only value. |
 | OpenAI | Unknown: persistent content stays in the project's region, but the docs don't say where abuse-monitoring logs (which can hold prompts and responses for 30 days) are kept, and regions without regional processing may store content temporarily elsewhere. |
-| Amazon Bedrock (London) | Unknown by default. Nothing is kept at rest when your data retention mode is `none` in that Region: declare `bedrock-data-retention-none`. |
+| Amazon Bedrock (London) | Unknown by default. Nothing is kept at rest when your data retention mode is `none` in that Region for the `bedrock-runtime` endpoint (`bedrock-mantle` has a separate setting): declare `bedrock-data-retention-none`. |
 | Azure | Europe-wide, per one page. Microsoft's data privacy page says data at rest stays in the resource's geography (the United Kingdom for London), but its region availability page names "the designated Azure geography (Americas, Europe, Asia Pacific, and Middle East and Africa)". When official pages disagree, the registry records the wider claim. |
 
 ## Azure: settings for the deployment, not the call
