@@ -150,6 +150,8 @@ def _load_policy(path: Path) -> Policy:
         raise _CheckError(f"can't read policy file {path}: {error.strerror}") from error
     except yaml.YAMLError as error:
         raise _CheckError(f"policy file {path} is not valid YAML: {error}") from error
+    except ValueError as error:  # not UTF-8, or an impossible date such as 2026-13-45
+        raise _CheckError(f"can't read policy file {path}: {error}") from error
     if not isinstance(data, dict):
         raise _CheckError(
             f"policy file {path} must be a mapping, such as 'inference_in: GB'"
@@ -173,6 +175,8 @@ def _load_registry(path: Path | None) -> Registry:
         raise _CheckError(f"registry file {path} is not valid YAML: {error}") from error
     except ValidationError as error:
         raise _CheckError(f"registry file {path}: {_errors(error)}") from error
+    except ValueError as error:  # not UTF-8, or an impossible date such as 2026-13-45
+        raise _CheckError(f"can't read registry file {path}: {error}") from error
 
 
 def _errors(error: ValidationError) -> str:

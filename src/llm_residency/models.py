@@ -395,7 +395,7 @@ class Policy(_Model):
             accounts, by id from the registry's ``account_settings``. Storage
             claims that depend on a setting count only if it's declared here.
         max_age_days: Evidence last checked longer ago than this is rejected
-            as stale.
+            as stale. At most 36500 (about 100 years).
 
     At least one of ``inference_in`` and ``storage_in`` must be set.
     """
@@ -403,7 +403,8 @@ class Policy(_Model):
     inference_in: CountryCode | None = None
     storage_in: CountryCode | None = None
     account_settings: list[str] = []
-    max_age_days: int = Field(default=90, gt=0)
+    # The upper limit keeps date arithmetic on it from overflowing.
+    max_age_days: int = Field(default=90, gt=0, le=36500)
 
     @model_validator(mode="after")
     def _check_has_a_rule(self) -> Self:

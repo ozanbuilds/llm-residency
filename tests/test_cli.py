@@ -169,6 +169,7 @@ def test_unknown_model_is_an_error(
         ("inference-in: GB\n", "inference-in: Extra inputs are not permitted"),
         ("- GB\n", "must be a mapping"),
         ("inference_in: [GB\n", "not valid YAML"),
+        ("inference_in: GB\nmax_age_days: 9999999999\n", "max_age_days"),
     ],
 )
 def test_bad_policy_file_is_an_error(
@@ -178,6 +179,25 @@ def test_bad_policy_file_is_an_error(
     policy.write_text(content, encoding="utf-8")
     assert check(policy, "--entry", PINNED) == 2
     assert message in capsys.readouterr().err
+
+
+UNREADABLE = [
+    pytest.param("inference_in: GB\n".encode("utf-16"), id="utf-16"),
+    pytest.param(b"inference_in: 2026-13-45\n", id="impossible date"),
+]
+
+
+@pytest.mark.parametrize("content", UNREADABLE)
+def test_unreadable_files_are_errors_not_rejections(
+    tmp_path: Path, gb_policy: Path, content: bytes, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A traceback would exit 1, which means "not allowed".
+    bad = tmp_path / "bad.yaml"
+    bad.write_bytes(content)
+    assert check(bad, "--entry", PINNED) == 2
+    assert "can't read policy file" in capsys.readouterr().err
+    assert check(gb_policy, "--entry", PINNED, registry=bad) == 2
+    assert "can't read registry file" in capsys.readouterr().err
 
 
 def test_missing_files_are_errors(
